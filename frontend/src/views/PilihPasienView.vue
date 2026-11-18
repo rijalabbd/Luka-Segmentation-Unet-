@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { ApiError, checkServerHealth, createPatient, fetchPatients } from '@/api/patients'
 import type { PatientSummary, PatientTrendBadge } from '@/types/patient'
+import { formatPatientTrendBadge, suggestNextRmCode } from '@/utils/visitWarnings'
 
 const router = useRouter()
+
+const SESSION_KEY = 'woundai_h2_form_draft'
 
 const activeTab = ref<'lama' | 'baru'>('lama')
 const tabLamaBtn = ref<HTMLButtonElement | null>(null)
@@ -22,10 +25,10 @@ const isSubmitting = ref(false)
 // Server health state sourced from GET /api/v1/health
 const serverOnline = ref<boolean | null>(null)
 const healthLabel = ref('Memeriksa server...')
-const healthShortLabel = ref('Memeriksa...')
 
 // Form state
 const rm = ref('')
+const rmTouched = ref(false)
 const nama = ref('')
 const usia = ref<string>('')
 const jk = ref('')
@@ -84,13 +87,75 @@ function badgeClass(status: PatientTrendBadge): string {
 }
 
 function badgeText(p: PatientSummary): string {
-  if (p.status === 'menurun') return 'Tren Menurun'
-  if (p.status === 'meningkat') return 'Tren Meningkat'
-  if (p.status === 'stabil') return 'Tren Stabil'
-  if (p.status === 'tidak_dapat_dihitung') return 'PAC tidak dapat dihitung'
-  if (p.status === 'baseline') return 'Kunjungan awal (baseline)'
-  return 'Belum ada kunjungan'
+  return formatPatientTrendBadge(p.status)
 }
+
+function applySuggestedRmIfUntouched() {
+  if (rmTouched.value || rm.value.trim()) return
+  rm.value = suggestNextRmCode(patients.value.map((p) => p.id))
+}
+
+function restoreDraft() {
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY)
+    if (!raw) return
+    const data = JSON.parse(raw) as Partial<{
+      activeTab: 'lama' | 'baru'
+      rm: string
+      rmTouched: boolean
+      nama: string
+      usia: string | number
+      jk: string
+      lokasi: string
+      consent: boolean
+    }>
+    if (data.activeTab === 'lama' || data.activeTab === 'baru') {
+      activeTab.value = data.activeTab
+    }
+    if (typeof data.rm === 'string') rm.value = data.rm
+    if (typeof data.rmTouched === 'boolean') rmTouched.value = data.rmTouched
+    if (typeof data.nama === 'string') nama.value = data.nama
+    if (typeof data.usia === 'string' || typeof data.usia === 'number') {
+      usia.value = String(data.usia)
+    }
+    if (typeof data.jk === 'string') jk.value = data.jk
+    if (typeof data.lokasi === 'string') lokasi.value = data.lokasi
+    if (typeof data.consent === 'boolean') consent.value = data.consent
+  } catch {
+    // Abaikan draf sessionStorage yang tidak valid
+  }
+}
+
+function saveDraft() {
+  try {
+    sessionStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({
+        activeTab: activeTab.value,
+        rm: rm.value,
+        rmTouched: rmTouched.value,
+        nama: nama.value,
+        usia: usia.value,
+        jk: jk.value,
+        lokasi: lokasi.value,
+        consent: consent.value,
+      }),
+    )
+  } catch {
+    // Abaikan kegagalan penyimpanan browser
+  }
+}
+
+function clearDraft() {
+  try {
+    sessionStorage.removeItem(SESSION_KEY)
+  } catch {
+    // Abaikan kegagalan penyimpanan browser
+  }
+}
+
+restoreDraft()
+watch([activeTab, rm, rmTouched, nama, usia, jk, lokasi, consent], saveDraft)
 
 function patientAttrs(p: PatientSummary): string[] {
   const items: string[] = []
@@ -113,7 +178,10 @@ const RM_PATTERN = /^[A-Za-z0-9][A-Za-z0-9\-_]{2,19}$/
 // Empty state shortcut: carry an RM-shaped search term into the new-patient form.
 async function goToRegister() {
   const term = searchQuery.value.trim()
-  if (RM_PATTERN.test(term) && !rm.value) rm.value = term.toUpperCase()
+  if (RM_PATTERN.test(term) && !rm.value) {
+    rm.value = term.toUpperCase()
+    rmTouched.value = true
+  }
   await selectTab('baru')
   await nextTick()
   rmInput.value?.focus()
@@ -142,6 +210,9 @@ function handleSearchKeydown(e: KeyboardEvent) {
 
 async function selectTab(tab: 'lama' | 'baru', focusBtn = false) {
   activeTab.value = tab
+  if (tab === 'baru') {
+    applySuggestedRmIfUntouched()
+  }
   panelAnimKey.value++
   await nextTick()
   updateIndicator()
@@ -213,8 +284,7 @@ function validUsia(): boolean {
 
 function validConsent(): boolean {
   if (!consent.value) {
-    consentErr.value =
-      'Centang persetujuan terlebih dahulu. Dokumentasi foto luka tidak boleh dilanjutkan tanpa informed consent.'
+    consentErr.value = 'Centang persetujuan dokumentasi foto terlebih dahulu.'
     return false
   }
   consentErr.value = ''
@@ -222,6 +292,7 @@ function validConsent(): boolean {
 }
 
 function onRmInput() {
+  rmTouched.value = true
   if (rmErr.value) validRM()
 }
 
@@ -236,15 +307,16 @@ async function loadData() {
     const health = await checkServerHealth()
     serverOnline.value = health.status === 'ok'
     healthLabel.value = health.status === 'ok' ? 'Server terhubung' : 'Server tidak terhubung'
-    healthShortLabel.value = health.status === 'ok' ? 'Server terhubung' : 'Terputus'
   } catch {
     serverOnline.value = false
     healthLabel.value = 'Server tidak terhubung'
-    healthShortLabel.value = 'Terputus'
   }
 
   try {
     patients.value = await fetchPatients()
+    if (activeTab.value === 'baru') {
+      applySuggestedRmIfUntouched()
+    }
   } catch (err) {
     patients.value = []
     loadError.value =
@@ -289,6 +361,7 @@ async function handleSubmit() {
       consent: consent.value,
     })
     patients.value.push(created)
+    clearDraft()
     await router.push(patientUploadUrl(created.id))
   } catch (err) {
     if (err instanceof ApiError && err.status === 409) {
@@ -316,7 +389,11 @@ onMounted(async () => {
   updateIndicator()
   await loadData()
   // Desktop only: the clinician can start typing immediately. Skipped on touch to avoid popping the keyboard.
-  if (!loadError.value && window.matchMedia('(pointer: fine)').matches) {
+  if (
+    activeTab.value === 'lama' &&
+    !loadError.value &&
+    window.matchMedia('(pointer: fine)').matches
+  ) {
     await nextTick()
     searchInput.value?.focus()
   }
@@ -341,42 +418,28 @@ onBeforeUnmount(() => {
           </span>
         </RouterLink>
 
-        <div
-          class="secure"
-          :class="{ offline: serverOnline === false, pending: serverOnline === null }"
-          role="status"
-          :aria-label="healthLabel"
-        >
-          <span class="dot" aria-hidden="true"></span>
-          <svg
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <rect x="3" y="7" width="10" height="7" rx="1.5" />
-            <path d="M5 7V5a3 3 0 0 1 6 0v2" />
-          </svg>
-          <span class="full" aria-hidden="true">{{ healthLabel }}</span>
-          <span class="short" aria-hidden="true">{{ healthShortLabel }}</span>
-        </div>
+        <div class="topright">
+          <nav class="topnav" aria-label="Navigasi utama">
+            <RouterLink to="/">Beranda</RouterLink>
+            <RouterLink to="/pemeriksaan" aria-current="page">Pemeriksaan</RouterLink>
+          </nav>
 
-        <nav class="topnav" aria-label="Navigasi utama">
-          <RouterLink to="/">Beranda</RouterLink>
-          <RouterLink to="/pemeriksaan" aria-current="page">Pemeriksaan</RouterLink>
-        </nav>
+          <span
+            class="server-pill"
+            :class="{ online: serverOnline === true, offline: serverOnline === false }"
+            role="status"
+            aria-live="polite"
+          >
+            <span class="dot" aria-hidden="true"></span>
+            <span class="server-text">{{ healthLabel }}</span>
+          </span>
+        </div>
       </div>
     </header>
 
     <main id="main-content" class="main-container">
       <div class="page-head">
         <h1>Pilih Pasien</h1>
-        <p>
-          Pilih pasien yang sudah terdaftar atau daftarkan pasien baru untuk memulai pemeriksaan.
-        </p>
       </div>
 
       <!-- Error Banner when Backend is Unreachable (No Offline Demo Fallback) -->
@@ -447,7 +510,7 @@ onBeforeUnmount(() => {
             ref="searchInput"
             v-model="searchQuery"
             type="search"
-            placeholder="Cari kode RM, inisial nama, atau lokasi ulkus..."
+            placeholder="Cari RM, nama, atau lokasi"
             autocomplete="off"
             :disabled="Boolean(loadError)"
             @keydown="handleSearchKeydown"
@@ -499,7 +562,7 @@ onBeforeUnmount(() => {
             class="card"
             :style="{ '--i': Math.min(idx, 6) }"
           >
-            <span class="badge" :class="badgeClass(p.status)" :title="p.trend_status">
+            <span class="badge" :class="badgeClass(p.status)" :title="badgeText(p)">
               <!-- Neutral direction arrows: describe the measured change, never judge it. -->
               <svg
                 v-if="p.status === 'menurun'"
@@ -565,7 +628,7 @@ onBeforeUnmount(() => {
 
             <div class="card-actions">
               <RouterLink
-                class="btn-secondary"
+                class="btn-secondary card-history-btn"
                 :to="patientHistoryUrl(p.id)"
                 :aria-label="`Lihat riwayat pasien ${p.id}`"
               >
@@ -574,7 +637,7 @@ onBeforeUnmount(() => {
               <RouterLink
                 class="btn card-primary-btn"
                 :to="patientUploadUrl(p.id)"
-                :aria-label="`Pilih pasien ${p.id}${p.nama ? ', ' + p.nama : ''}, ${p.n} kunjungan, ${p.trend_status}`"
+                :aria-label="`Pilih pasien ${p.id}${p.nama ? ', ' + p.nama : ''}, ${p.n} kunjungan, ${badgeText(p)}`"
                 @keydown="handleCardSpaceKey($event, p.id)"
               >
                 Pilih Pasien <span class="arrow" aria-hidden="true">→</span>
@@ -615,6 +678,11 @@ onBeforeUnmount(() => {
         </div>
 
         <form id="form" novalidate @submit.prevent="handleSubmit">
+          <p class="form-required-note">
+            Nomor RM dan persetujuan wajib diisi (<span class="req" aria-hidden="true">*</span>).
+            Data lainnya opsional.
+          </p>
+
           <div class="field">
             <label for="rm">
               Nomor Rekam Medis <span class="req" aria-hidden="true">*</span>
@@ -631,15 +699,18 @@ onBeforeUnmount(() => {
               autocomplete="off"
               required
               :aria-invalid="Boolean(rmErr)"
-              aria-describedby="rm-err"
+              aria-describedby="rm-hint rm-err"
               @blur="validRM"
               @input="onRmInput"
             />
+            <p id="rm-hint" class="hint">
+              Otomatis disarankan nomor berikutnya, dapat diubah sesuai kartu pasien.
+            </p>
             <p id="rm-err" class="err" :hidden="!rmErr">{{ rmErr }}</p>
           </div>
 
           <div class="field">
-            <label for="nama">Inisial Nama <span class="opt">(opsional)</span></label>
+            <label for="nama">Inisial Nama</label>
             <input
               id="nama"
               v-model="nama"
@@ -657,7 +728,7 @@ onBeforeUnmount(() => {
 
           <div class="row">
             <div class="field">
-              <label for="usia">Usia <span class="opt">(tahun, opsional)</span></label>
+              <label for="usia">Usia (tahun)</label>
               <input
                 id="usia"
                 ref="usiaInput"
@@ -676,7 +747,7 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="field">
-              <label for="jk">Jenis Kelamin <span class="opt">(opsional)</span></label>
+              <label for="jk">Jenis Kelamin</label>
               <select id="jk" v-model="jk" class="control" name="jk">
                 <option value="">Pilih Jenis Kelamin</option>
                 <option value="Laki-laki">Laki-laki</option>
@@ -686,7 +757,7 @@ onBeforeUnmount(() => {
           </div>
 
           <div class="field field-lokasi">
-            <label for="lokasi">Lokasi Ulkus <span class="opt">(opsional)</span></label>
+            <label for="lokasi">Lokasi Ulkus</label>
             <input
               id="lokasi"
               v-model="lokasi"
@@ -716,8 +787,7 @@ onBeforeUnmount(() => {
                 @change="onConsentChange"
               />
               <span>
-                Pasien/keluarga telah memberikan persetujuan (<em>informed consent</em>) untuk
-                dokumentasi foto luka dalam rekam medis.
+                Pasien sudah setuju fotonya didokumentasikan.
                 <span class="req" aria-hidden="true">*</span>
                 <span class="sr">(wajib)</span>
               </span>
@@ -727,7 +797,7 @@ onBeforeUnmount(() => {
 
           <div class="form-actions">
             <p class="note">Setelah disimpan, Anda akan diarahkan ke halaman unggah foto.</p>
-            <button class="btn" type="submit" :disabled="isSubmitting">
+            <button id="submit-btn" class="btn" type="submit" :disabled="isSubmitting">
               Simpan dan Lanjut <span class="arrow" aria-hidden="true">→</span>
             </button>
           </div>
@@ -797,14 +867,15 @@ p {
   padding: 0 24px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 16px;
+  flex-wrap: wrap;
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-right: auto;
 }
 
 .brand-mark {
@@ -837,73 +908,53 @@ p {
   line-height: 1.2;
 }
 
-/* Penanda sistem aman (dari GET /api/v1/health) */
-.secure {
+.topright {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* Penanda status server konsisten dengan H3 & H4 (dari GET /api/v1/health) */
+.server-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 12px 5px 10px;
-  background: var(--green-soft);
-  border: 1px solid var(--green-border);
-  border-radius: 999px;
-  color: #14532d;
+  gap: 6px;
   font-size: 12.5px;
-  font-weight: 500;
-  line-height: 1.3;
+  font-weight: 400;
+  color: var(--text-muted);
+  background: transparent;
+  border: 0;
+  padding: 0;
   white-space: nowrap;
 }
 
-.secure .dot {
+.server-pill .dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--green);
-  flex: none;
-  box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.15);
-}
-
-.secure.offline {
-  background: var(--error-soft);
-  border-color: var(--error-border);
-  color: #991b1b;
-}
-
-.secure.offline .dot {
-  background: var(--error);
-  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.15);
-}
-
-.secure.pending {
-  background: var(--band);
-  border-color: var(--border-strong);
-  color: var(--text-2);
-}
-
-.secure.pending .dot {
-  background: var(--text-muted);
-  box-shadow: none;
-}
-
-.secure svg {
-  width: 14px;
-  height: 14px;
+  background: #94a3b8;
   flex: none;
 }
 
-.secure .short {
-  display: none;
+.server-pill.online .dot {
+  background: #16a34a;
+}
+
+.server-pill.offline .dot {
+  background: #dc2626;
 }
 
 .topnav {
   display: flex;
-  align-self: stretch;
-  gap: 8px;
+  height: 64px;
+  gap: 4px;
 }
 
 .topnav a {
   display: flex;
   align-items: center;
-  padding: 0 14px;
+  padding: 0 12px;
   font-size: 14px;
   color: var(--text-2);
   position: relative;
@@ -922,8 +973,8 @@ p {
 .topnav a[aria-current='page']::after {
   content: '';
   position: absolute;
-  left: 14px;
-  right: 14px;
+  left: 12px;
+  right: 12px;
   bottom: -1px;
   height: 2px;
   background: var(--teal);
@@ -933,21 +984,15 @@ p {
 .main-container {
   max-width: 720px;
   margin: 0 auto;
-  padding: 40px 24px 72px;
+  padding: 24px 24px 56px;
 }
 
 .page-head h1 {
-  font-size: 28px;
-  line-height: 1.2;
+  font-size: 26px;
+  line-height: 1.25;
   font-weight: 650;
   letter-spacing: -0.02em;
   color: var(--navy);
-}
-
-.page-head p {
-  margin-top: 8px;
-  color: var(--text-2);
-  font-size: 15px;
 }
 
 /* Error Banner */
@@ -981,7 +1026,7 @@ p {
 
 .btn-retry {
   background: #991b1b !important;
-  min-height: 38px !important;
+  min-height: 44px !important;
   padding: 0 14px !important;
   font-size: 13px !important;
 }
@@ -991,7 +1036,7 @@ p {
   position: relative;
   display: flex;
   gap: 28px;
-  margin-top: 28px;
+  margin-top: 12px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -1035,7 +1080,7 @@ p {
 }
 
 .panel {
-  padding-top: 24px;
+  padding-top: 16px;
 }
 
 .panel[hidden] {
@@ -1098,11 +1143,11 @@ p {
 
 .clear {
   position: absolute;
-  right: 4px;
+  right: 0;
   top: 50%;
   transform: translateY(-50%);
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border: 0;
   background: none;
   border-radius: var(--radius);
@@ -1472,6 +1517,12 @@ form {
   padding: 24px;
 }
 
+.form-required-note {
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
 .field + .field {
   margin-top: 18px;
 }
@@ -1568,7 +1619,7 @@ select.control:focus-visible,
 /* Informed consent */
 .consent {
   margin-top: 22px;
-  padding: 16px;
+  padding: 12px 16px;
   background: var(--teal-soft);
   border: 1px solid #99c2c4;
   border-radius: var(--radius-lg);
@@ -1582,11 +1633,12 @@ select.control:focus-visible,
 .consent-label {
   display: flex;
   gap: 12px;
-  align-items: flex-start;
+  align-items: center;
+  min-height: 44px;
   margin: 0;
   font-weight: 500;
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.45;
   cursor: pointer;
 }
 
@@ -1634,26 +1686,21 @@ select.control:focus-visible,
   white-space: nowrap;
 }
 
-@media (max-width: 760px) {
-  .secure .full {
-    display: none;
-  }
-  .secure .short {
-    display: inline;
-  }
-}
-
 @media (max-width: 640px) {
   .topbar-in {
-    padding: 10px 16px;
+    padding: 8px 16px;
+  }
+  .topright {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
     flex-wrap: wrap;
-    row-gap: 6px;
   }
   .brand-sub {
     display: none;
   }
   .topnav {
-    align-self: center;
+    height: 44px;
   }
   .topnav a {
     padding: 0 10px;
@@ -1662,33 +1709,114 @@ select.control:focus-visible,
   .topnav a[aria-current='page']::after {
     left: 10px;
     right: 10px;
+    bottom: 0;
+  }
+  .server-pill {
+    font-size: 12px;
   }
   .main-container {
-    padding: 28px 16px 56px;
+    padding: 12px 16px 40px;
   }
   .page-head h1 {
-    font-size: 24px;
+    font-size: 22px;
+  }
+  .tabs {
+    margin-top: 8px;
+    gap: 24px;
+  }
+  .panel {
+    padding-top: 12px;
+  }
+  .count {
+    margin: 8px 0;
+  }
+  .list {
+    gap: 10px;
   }
   .card {
-    grid-template-columns: 1fr;
+    min-height: 0;
+    padding: 10px 14px;
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      'badge'
-      'main'
-      'action';
-    row-gap: 12px;
+      'rm badge'
+      'attrs attrs'
+      'history history'
+      'action action';
+    column-gap: 8px;
+    row-gap: 3px;
+    align-items: center;
+  }
+  .card-main {
+    display: contents;
+  }
+  .rm-line {
+    grid-area: rm;
+    min-width: 0;
+    gap: 2px 8px;
+  }
+  .rm {
+    font-size: 16px;
+    line-height: 1.25;
+  }
+  .nama {
+    font-size: 14px;
+    line-height: 1.25;
   }
   .badge,
   .skel-badge {
-    justify-self: start;
+    grid-area: badge;
+    justify-self: end;
+    align-self: center;
+  }
+  .badge {
+    padding: 3px 8px;
+    font-size: 11.5px;
+  }
+  .attrs,
+  .skel-attrs {
+    grid-area: attrs;
+    margin-top: 1px;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .history,
+  .skel-history {
+    grid-area: history;
+    margin-top: 0;
+    font-size: 12.5px;
+    line-height: 1.35;
   }
   .card-actions,
-  .card-primary-btn,
   .skel-btn {
+    grid-area: action;
     width: 100%;
     justify-self: stretch;
   }
-  .card-actions .btn-secondary {
-    flex: 1;
+  .card-actions {
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .card-history-btn {
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    background: transparent;
+    color: var(--teal);
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .card-history-btn:hover {
+    background: var(--teal-soft);
+  }
+  .card-primary-btn {
+    width: auto;
+    margin-left: auto;
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 13.5px;
   }
   .row {
     grid-template-columns: 1fr;
@@ -1705,15 +1833,6 @@ select.control:focus-visible,
   }
   .form-actions .btn {
     width: 100%;
-  }
-}
-
-@media (max-width: 420px) {
-  .secure .short {
-    display: none;
-  }
-  .secure {
-    padding: 6px 10px;
   }
 }
 

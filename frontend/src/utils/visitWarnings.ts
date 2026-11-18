@@ -64,6 +64,56 @@ export function buildActiveWarnings(
 
 export type TrendClass = 'down' | 'up' | 'flat' | 'na'
 
+/**
+ * Kamus istilah tunggal bahasa awam untuk lencana status pasien di H2.
+ */
+export function formatPatientTrendBadge(status: string | null | undefined): string {
+  const txt = (status || '').trim().toLowerCase()
+  if (!txt || txt === 'belum_ada') return 'Belum ada kunjungan'
+  if (txt === 'baseline' || txt.includes('baseline') || txt.includes('kunjungan awal')) {
+    return 'Kunjungan pertama'
+  }
+  if (txt === 'tidak_dapat_dihitung' || txt.includes('tidak dapat dihitung')) {
+    return 'Belum ada pembanding'
+  }
+  if (txt === 'menurun' || txt.includes('menurun') || txt.includes('mengecil')) {
+    return 'Terlihat mengecil'
+  }
+  if (txt === 'meningkat' || txt.includes('meningkat') || txt.includes('membesar')) {
+    return 'Terlihat membesar'
+  }
+  if (txt === 'stabil' || txt.includes('stabil') || txt.includes('relatif sama')) {
+    return 'Relatif sama'
+  }
+  return 'Belum ada kunjungan'
+}
+
+/**
+ * Sarankan nomor RM berikutnya yang belum terpakai (format RM-XXXX).
+ */
+export function suggestNextRmCode(existingIds: readonly string[]): string {
+  const used = new Set(existingIds.map((id) => id.trim().toUpperCase()))
+  const nums: number[] = []
+  for (const raw of existingIds) {
+    const match = /^RM-(\d{1,6})$/i.exec(raw.trim())
+    if (match) {
+      nums.push(Number.parseInt(match[1]!, 10))
+    }
+  }
+  // Kode uji ekstrem (>= 90 seperti RM-0099) tidak melompati urutan pasien reguler bila masih ada kode < 90.
+  const regular = nums.filter((n) => n < 90)
+  const baseMax =
+    regular.length > 0 ? Math.max(...regular) : nums.length > 0 ? Math.max(...nums) : 0
+
+  let candidate = baseMax + 1
+  while (true) {
+    const width = candidate >= 10000 ? String(candidate).length : 4
+    const code = `RM-${String(candidate).padStart(width, '0')}`
+    if (!used.has(code)) return code
+    candidate += 1
+  }
+}
+
 export interface TrendSummary {
   cssClass: TrendClass
   arrow: string

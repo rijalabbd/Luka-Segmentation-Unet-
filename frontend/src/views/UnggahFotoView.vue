@@ -397,7 +397,7 @@ onBeforeUnmount(() => {
             <span class="p-rm">{{ patient.id }}</span>
             <span class="p-name">{{ patient.nama || 'Tanpa nama' }}</span>
             <span class="p-attrs">
-              <span v-if="patient.umur !== null">{{ patient.umur }} th</span>
+              <span v-if="patient.umur !== null">{{ patient.umur }} tahun</span>
               <span v-if="patient.jk">{{ patient.jk }}</span>
               <span v-if="patient.lokasi">{{ patient.lokasi }}</span>
             </span>
