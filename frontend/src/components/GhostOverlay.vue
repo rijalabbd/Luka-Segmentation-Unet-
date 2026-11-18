@@ -134,16 +134,18 @@ function handleKeydown(event: KeyboardEvent) {
       @keydown="handleKeydown"
     >
       <img id="img" :src="previewUrl" alt="Pratinjau foto luka yang dipilih" draggable="false" />
-      <img
-        v-if="ghostActive && refImageUrl"
-        id="ghost"
-        :src="refImageUrl"
-        alt=""
-        aria-hidden="true"
-        class="ghost-img"
-        draggable="false"
-        :style="ghostStyle"
-      />
+      <Transition name="ghost-fade">
+        <img
+          v-if="ghostActive && refImageUrl"
+          id="ghost"
+          :src="refImageUrl"
+          alt=""
+          aria-hidden="true"
+          class="ghost-img"
+          draggable="false"
+          :style="ghostStyle"
+        />
+      </Transition>
     </div>
 
     <div class="fileinfo">
@@ -282,5 +284,21 @@ function handleKeydown(event: KeyboardEvent) {
 .btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+.ghost-fade-enter-active {
+  transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.ghost-fade-leave-active {
+  transition: opacity 140ms cubic-bezier(0.4, 0, 1, 1);
+}
+.ghost-fade-enter-from,
+.ghost-fade-leave-to {
+  opacity: 0 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ghost-fade-enter-active,
+  .ghost-fade-leave-active {
+    transition: none;
+  }
 }
 </style>

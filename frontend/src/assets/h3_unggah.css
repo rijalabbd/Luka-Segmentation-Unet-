@@ -413,6 +413,13 @@
   flex-wrap: wrap;
 }
 
+.h3-page .ghost-sliders {
+  display: flex;
+  gap: 8px 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
 .h3-page .swbtn {
   display: inline-flex;
   align-items: center;
@@ -563,7 +570,12 @@
   text-decoration: none;
   transition:
     background-color var(--dur),
-    border-color var(--dur);
+    border-color var(--dur),
+    transform 100ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.h3-page .btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .h3-page .btn:focus-visible {
@@ -642,6 +654,14 @@
   background: var(--teal-soft);
   border: 1px solid #bfdcdc;
   border-radius: 8px;
+  transition:
+    border-color 180ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.h3-page .confirm.checked {
+  border-color: var(--teal);
+  background: #dff0f0;
 }
 
 .h3-page .confirm input {
@@ -1052,7 +1072,7 @@
   min-width: 0;
 }
 
-.cam-slider-wrap > span {
+.cam-slider-wrap>span {
   white-space: nowrap;
   flex: none;
 }
@@ -1242,12 +1262,120 @@
   }
 }
 
+.h3-page .h3-workspace > .patient,
+.h3-page .h3-workspace > .card,
+.h3-page .h3-workspace > .draft-banner,
+.h3-page .h3-workspace > .guide-card {
+  animation: h3-stagger-up 280ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation-delay: calc(var(--stagger, 0) * 55ms);
+}
+
+@keyframes h3-stagger-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.h3-stage-enter-active {
+  transition:
+    opacity 240ms cubic-bezier(0.2, 0, 0, 1),
+    transform 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.h3-stage-leave-active {
+  transition:
+    opacity 150ms cubic-bezier(0.4, 0, 1, 1),
+    transform 150ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+.h3-stage-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.h3-stage-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+.h3-swap-enter-active {
+  transition:
+    opacity 240ms cubic-bezier(0.2, 0, 0, 1),
+    transform 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.h3-swap-leave-active {
+  transition:
+    opacity 150ms cubic-bezier(0.4, 0, 1, 1),
+    transform 150ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+.h3-swap-enter-from,
+.h3-swap-leave-to {
+  opacity: 0;
+  transform: scale(0.97);
+}
+
+.h3-slide-fade-enter-active {
+  transition:
+    opacity 200ms cubic-bezier(0.2, 0, 0, 1),
+    transform 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.h3-slide-fade-leave-active {
+  transition:
+    opacity 140ms cubic-bezier(0.4, 0, 1, 1),
+    transform 140ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+.h3-slide-fade-enter-from,
+.h3-slide-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+.h3-badge-pop-enter-active {
+  transition:
+    opacity 260ms cubic-bezier(0.34, 1.4, 0.64, 1),
+    transform 260ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.h3-badge-pop-leave-active {
+  transition:
+    opacity 140ms cubic-bezier(0.4, 0, 1, 1),
+    transform 140ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+.h3-badge-pop-enter-from,
+.h3-badge-pop-leave-to {
+  opacity: 0;
+  transform: scale(0.92);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .h3-page .spinner {
+  .h3-page .spinner,
+  .h3-page .h3-workspace > .patient,
+  .h3-page .h3-workspace > .card,
+  .h3-page .h3-workspace > .draft-banner,
+  .h3-page .h3-workspace > .guide-card {
     animation: none;
   }
 
+  .h3-stage-enter-active,
+  .h3-stage-leave-active,
+  .h3-swap-enter-active,
+  .h3-swap-leave-active,
+  .h3-slide-fade-enter-active,
+  .h3-slide-fade-leave-active,
+  .h3-badge-pop-enter-active,
+  .h3-badge-pop-leave-active,
   .h3-page .btn,
+  .h3-page .confirm,
   .h3-page .skip-link,
   .h3-page .topnav a,
   .h3-page .swbtn .track,

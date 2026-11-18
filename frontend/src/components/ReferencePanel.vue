@@ -60,13 +60,16 @@ onBeforeUnmount(() => {
   <section id="ref" class="ref-panel" aria-label="Foto pembanding">
     <template v-if="activeImageUrl">
       <div class="ref-compact-row">
-        <img
-          id="ref-img"
-          class="ref-thumb-sm"
-          :src="displayedImageUrl || activeImageUrl"
-          :alt="refTitle"
-          @click="isZoomOpen = true"
-        />
+        <Transition name="ref-swap" mode="out-in">
+          <img
+            id="ref-img"
+            :key="displayedImageUrl || activeImageUrl || activeRefTab"
+            class="ref-thumb-sm"
+            :src="displayedImageUrl || activeImageUrl"
+            :alt="refTitle"
+            @click="isZoomOpen = true"
+          />
+        </Transition>
 
         <div class="ref-compact-body">
           <p class="ref-caption">{{ refTitle }}</p>
@@ -114,32 +117,34 @@ onBeforeUnmount(() => {
       </button>
     </template>
 
-    <div
-      v-if="isZoomOpen && displayedImageUrl"
-      id="zoom"
-      class="modal-back"
-      role="dialog"
-      aria-modal="true"
-      :aria-label="refTitle"
-      @click.self="isZoomOpen = false"
-    >
-      <div class="modal wide">
-        <div class="cap">
-          <h2>{{ refTitle }}</h2>
-          <button id="z-close" type="button" class="btn" @click="isZoomOpen = false">Tutup</button>
+    <Transition name="ref-modal">
+      <div
+        v-if="isZoomOpen && displayedImageUrl"
+        id="zoom"
+        class="modal-back"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="refTitle"
+        @click.self="isZoomOpen = false"
+      >
+        <div class="modal wide">
+          <div class="cap">
+            <h2>{{ refTitle }}</h2>
+            <button id="z-close" type="button" class="btn" @click="isZoomOpen = false">Tutup</button>
+          </div>
+          <img :src="displayedImageUrl" :alt="refTitle" />
+          <label v-if="activeOverlayUrl" class="contour-toggle">
+            <input
+              id="toggle-ref-contour"
+              type="checkbox"
+              :checked="showContour"
+              @change="handleContourChange"
+            />
+            <span>Tampilkan garis tepi luka</span>
+          </label>
         </div>
-        <img :src="displayedImageUrl" :alt="refTitle" />
-        <label v-if="activeOverlayUrl" class="contour-toggle">
-          <input
-            id="toggle-ref-contour"
-            type="checkbox"
-            :checked="showContour"
-            @change="handleContourChange"
-          />
-          <span>Tampilkan garis tepi luka</span>
-        </label>
       </div>
-    </div>
+    </Transition>
   </section>
 </template>
 
@@ -293,5 +298,64 @@ onBeforeUnmount(() => {
 .btn:focus-visible {
   outline: 2px solid var(--navy);
   outline-offset: 2px;
+}
+
+.ref-swap-enter-active {
+  transition:
+    opacity 180ms cubic-bezier(0.2, 0, 0, 1),
+    transform 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+.ref-swap-leave-active {
+  transition:
+    opacity 120ms cubic-bezier(0.4, 0, 1, 1),
+    transform 120ms cubic-bezier(0.4, 0, 1, 1);
+}
+.ref-swap-enter-from {
+  opacity: 0;
+  transform: scale(0.96);
+}
+.ref-swap-leave-to {
+  opacity: 0;
+  transform: scale(0.98);
+}
+
+.ref-modal-enter-active {
+  transition: opacity 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+.ref-modal-leave-active {
+  transition: opacity 150ms cubic-bezier(0.4, 0, 1, 1);
+}
+.ref-modal-enter-from,
+.ref-modal-leave-to {
+  opacity: 0;
+}
+.ref-modal-enter-active .modal.wide {
+  transition:
+    transform 240ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+.ref-modal-leave-active .modal.wide {
+  transition:
+    transform 150ms cubic-bezier(0.4, 0, 1, 1),
+    opacity 150ms cubic-bezier(0.4, 0, 1, 1);
+}
+.ref-modal-enter-from .modal.wide {
+  transform: scale(0.95) translateY(8px);
+  opacity: 0;
+}
+.ref-modal-leave-to .modal.wide {
+  transform: scale(0.97);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ref-swap-enter-active,
+  .ref-swap-leave-active,
+  .ref-modal-enter-active,
+  .ref-modal-leave-active,
+  .ref-modal-enter-active .modal.wide,
+  .ref-modal-leave-active .modal.wide {
+    transition: none;
+  }
 }
 </style>

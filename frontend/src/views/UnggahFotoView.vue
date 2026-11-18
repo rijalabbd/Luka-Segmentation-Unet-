@@ -376,286 +376,310 @@ onBeforeUnmount(() => {
 
       <div class="title-row">
         <h1>Foto Luka</h1>
-        <span v-if="!isLoading && patient" id="badge" class="badge">{{ visitBadgeText }}</span>
+        <Transition name="h3-badge-pop" appear>
+          <span v-if="!isLoading && patient" id="badge" class="badge">{{ visitBadgeText }}</span>
+        </Transition>
       </div>
 
-      <div v-if="isLoading" class="card loading-card">
-        <p class="muted">Memuat data pasien...</p>
-      </div>
-
-      <div v-else-if="pageError" class="error-banner" role="alert">
-        <div>
-          <strong>Data pasien tidak dapat dimuat</strong>
-          <p>{{ pageError }}</p>
+      <Transition name="h3-stage" mode="out-in" appear>
+        <div v-if="isLoading" key="loading" class="card loading-card">
+          <p class="muted">Memuat data pasien...</p>
         </div>
-        <button type="button" class="btn btn-secondary btn-sm" @click="loadPageData">Muat Ulang</button>
-      </div>
 
-      <template v-else-if="patient">
-        <section class="patient" aria-label="Identitas pasien">
-          <div class="p-line">
-            <span class="p-rm">{{ patient.id }}</span>
-            <span class="p-name">{{ patient.nama || 'Tanpa nama' }}</span>
-            <span class="p-attrs">
-              <span v-if="patient.umur !== null">{{ patient.umur }} tahun</span>
-              <span v-if="patient.jk">{{ patient.jk }}</span>
-              <span v-if="patient.lokasi">{{ patient.lokasi }}</span>
-            </span>
+        <div v-else-if="pageError" key="error" class="error-banner" role="alert">
+          <div>
+            <strong>Data pasien tidak dapat dimuat</strong>
+            <p>{{ pageError }}</p>
           </div>
-          <RouterLink
-            id="link-patient-history"
-            class="btn btn-secondary btn-sm"
-            :to="{ name: 'riwayat-pasien', params: { patientId: patient.id } }"
+          <button type="button" class="btn btn-secondary btn-sm" @click="loadPageData">Muat Ulang</button>
+        </div>
+
+        <div v-else-if="patient" key="workspace" class="h3-workspace">
+          <section class="patient" aria-label="Identitas pasien" style="--stagger: 0">
+            <div class="p-line">
+              <span class="p-rm">{{ patient.id }}</span>
+              <span class="p-name">{{ patient.nama || 'Tanpa nama' }}</span>
+              <span class="p-attrs">
+                <span v-if="patient.umur !== null">{{ patient.umur }} tahun</span>
+                <span v-if="patient.jk">{{ patient.jk }}</span>
+                <span v-if="patient.lokasi">{{ patient.lokasi }}</span>
+              </span>
+            </div>
+            <RouterLink
+              id="link-patient-history"
+              class="btn btn-secondary btn-sm"
+              :to="{ name: 'riwayat-pasien', params: { patientId: patient.id } }"
+            >
+              Riwayat
+            </RouterLink>
+          </section>
+
+          <section
+            v-if="pendingDraft"
+            id="draft-warning"
+            class="draft-banner"
+            role="region"
+            aria-label="Pemeriksaan belum disimpan"
+            style="--stagger: 1"
           >
-            Riwayat
-          </RouterLink>
-        </section>
-
-        <section
-          v-if="pendingDraft"
-          id="draft-warning"
-          class="draft-banner"
-          role="region"
-          aria-label="Pemeriksaan belum disimpan"
-        >
-          <div class="draft-banner-text">
-            <strong>Pemeriksaan {{ formatDateShort(pendingDraft.visit_date) }} belum disimpan</strong>
-            <p>
-              Foto sudah dianalisis tapi belum dikonfirmasi. Lanjutkan untuk meninjau hasilnya, atau
-              buang untuk mulai dari foto baru.
-            </p>
-          </div>
-          <div class="draft-banner-actions">
-            <button
-              id="btn-resume-draft"
-              type="button"
-              class="btn btn-primary"
-              @click="router.push({ name: 'hasil-kunjungan', params: { visitId: pendingDraft.id } })"
-            >
-              Lanjutkan
-            </button>
-            <button
-              id="btn-discard-draft"
-              type="button"
-              class="btn btn-secondary"
-              :disabled="isDiscardingDraft"
-              @click="handleDiscardDraft"
-            >
-              {{ isDiscardingDraft ? 'Membuang...' : 'Buang dan mulai baru' }}
-            </button>
-          </div>
-        </section>
-
-        <template v-else>
-          <section class="card" aria-label="Formulir unggah foto luka">
-            <div class="date-row">
-              <div class="date-summary">
-                <span class="date-label">Tanggal:</span>
-                <strong>{{ visitDateDisplay }}</strong>
-                <button
-                  type="button"
-                  class="btn-text"
-                  @click="isEditingDate = !isEditingDate"
-                >
-                  {{ isEditingDate || dateError ? 'Tutup' : 'Ubah' }}
-                </button>
-              </div>
-              <div v-if="isEditingDate || dateError" class="date-input-wrap">
-                <label class="sr-only" for="tgl">Tanggal pemeriksaan</label>
-                <input
-                  id="tgl"
-                  v-model="visitDate"
-                  type="date"
-                  :min="minDate"
-                  :max="maxDate"
-                />
-              </div>
-              <p v-if="dateError" id="tgl-err" class="error" role="alert">{{ dateError }}</p>
-            </div>
-
-            <p v-if="!isFollowUp" class="baseline-note">
-              Foto ini menjadi foto awal untuk kunjungan berikutnya.
-            </p>
-
-            <div v-if="isFollowUp" class="columns">
-              <div class="col">
-                <ReferencePanel
-                  v-model:active-ref-tab="activeRefTab"
-                  v-model:show-contour="showRefContour"
-                  :has-distinct-latest="hasDistinctLatestRef"
-                  :active-date-label="activeRefDateLabel"
-                  :latest-short-date="latestShortDate"
-                  :active-image-url="activeRefImageUrl"
-                  :active-overlay-url="activeRefOverlayUrl"
-                  :comparison-sentence="refComparison.comparisonSentence"
-                  :missing-photo-sentence="refComparison.missingPhotoSentence"
-                />
-              </div>
-              <div class="col">
-                <PhotoDropzone
-                  v-if="!selectedFile"
-                  :error="fileError"
-                  :show-sample-button="isDemoModeEnv && patient.is_demo"
-                  :ref-image-url="activeRefImageUrl"
-                  :ref-label="activeRefTab === 'latest' && hasDistinctLatestRef ? 'terakhir' : 'awal'"
-                  :is-follow-up="isFollowUp"
-                  @select="handleSelectedFile"
-                  @sample="loadDemoSamplePhoto"
-                />
-                <GhostOverlay
-                  v-else
-                  v-model:ghost-x="ghostX"
-                  v-model:ghost-y="ghostY"
-                  v-model:ghost-scale="ghostScale"
-                  :preview-url="previewUrl"
-                  :file-name="selectedFile.name"
-                  :file-size-text="formatFileSize(selectedFile.size)"
-                  :ref-image-url="activeRefImageUrl"
-                  :ghost-active="ghostActive"
-                  :ghost-opacity="ghostOpacity"
-                  :disabled="isSubmitting"
-                  @replace="clearPhoto"
-                />
-              </div>
-            </div>
-
-            <div v-else class="single-col">
-              <PhotoDropzone
-                v-if="!selectedFile"
-                :error="fileError"
-                :show-sample-button="isDemoModeEnv && patient.is_demo"
-                :ref-image-url="null"
-                :is-follow-up="false"
-                @select="handleSelectedFile"
-                @sample="loadDemoSamplePhoto"
-              />
-              <GhostOverlay
-                v-else
-                v-model:ghost-x="ghostX"
-                v-model:ghost-y="ghostY"
-                v-model:ghost-scale="ghostScale"
-                :preview-url="previewUrl"
-                :file-name="selectedFile.name"
-                :file-size-text="formatFileSize(selectedFile.size)"
-                :ref-image-url="null"
-                :ghost-active="false"
-                :ghost-opacity="ghostOpacity"
-                :disabled="isSubmitting"
-                @replace="clearPhoto"
-              />
-            </div>
-
-            <div v-if="selectedFile && isFollowUp && activeRefImageUrl" id="ghostCtl" class="ghost-ctl">
-              <div class="ghost-row">
-                <button
-                  id="gsw"
-                  type="button"
-                  role="switch"
-                  :aria-checked="ghostActive"
-                  class="swbtn"
-                  @click="ghostActive = !ghostActive"
-                >
-                  <span class="track" aria-hidden="true"></span>
-                  <span>Tumpuk foto awal</span>
-                </button>
-
-                <template v-if="ghostActive">
-                  <label class="op" for="gop">
-                    <span>Transparansi</span>
-                    <input
-                      id="gop"
-                      v-model.number="ghostOpacity"
-                      type="range"
-                      min="0"
-                      max="80"
-                      step="5"
-                    />
-                    <output id="gout">{{ ghostOpacity }}%</output>
-                  </label>
-
-                  <label class="op" for="gscale">
-                    <span>Ukuran</span>
-                    <input
-                      id="gscale"
-                      v-model.number="ghostScale"
-                      type="range"
-                      :min="GHOST_SCALE_MIN"
-                      :max="GHOST_SCALE_MAX"
-                      step="1"
-                    />
-                    <output id="gscale-out">{{ ghostScale }}%</output>
-                  </label>
-
-                  <button
-                    id="greset"
-                    type="button"
-                    class="btn btn-secondary btn-xs"
-                    :disabled="!canResetGhost"
-                    @click="resetGhostAll"
-                  >
-                    Atur ulang
-                  </button>
-                </template>
-              </div>
-
-              <p id="ghost-note" class="ghost-note">
-                Seret foto awal untuk menggeser. Samakan lebar pergelangan atau sisi kaki, bukan tepi luka. Foto yang dianalisis tetap asli.
+            <div class="draft-banner-text">
+              <strong>Pemeriksaan {{ formatDateShort(pendingDraft.visit_date) }} belum disimpan</strong>
+              <p>
+                Foto sudah dianalisis tapi belum dikonfirmasi. Lanjutkan untuk meninjau hasilnya, atau
+                buang untuk mulai dari foto baru.
               </p>
             </div>
-
-            <div v-if="submitError" id="submit-error-banner" class="error-banner" role="alert">
-              <div>
-                <strong>Foto belum bisa dianalisis</strong>
-                <p>{{ submitError }}</p>
-              </div>
+            <div class="draft-banner-actions">
               <button
-                id="btn-retry-submit"
+                id="btn-resume-draft"
                 type="button"
-                class="btn btn-secondary btn-sm"
-                :disabled="isSubmitting"
-                @click="handleRunDetection"
+                class="btn btn-primary"
+                @click="router.push({ name: 'hasil-kunjungan', params: { visitId: pendingDraft.id } })"
               >
-                Coba Lagi
+                Lanjutkan
               </button>
-            </div>
-
-            <div class="sticky-action-bar">
-              <div id="confirm" class="confirm">
-                <input
-                  id="chk"
-                  v-model="distanceConfirmed"
-                  type="checkbox"
-                  :disabled="isSubmitting"
-                />
-                <label id="chk-lbl" for="chk">{{ confirmLabel }}</label>
-              </div>
-
-              <div class="action">
-                <p
-                  id="reason"
-                  class="reason"
-                  :class="{ 'sr-only': canRunDetection }"
-                  aria-live="polite"
-                >
-                  {{ statusReasonText }}
-                </p>
-                <button
-                  id="run"
-                  type="button"
-                  class="btn btn-primary"
-                  :disabled="!canRunDetection || isSubmitting"
-                  @click="handleRunDetection"
-                >
-                  <span v-if="isSubmitting" class="spinner" aria-hidden="true"></span>
-                  <span id="run-txt">{{ isSubmitting ? 'Menganalisis foto...' : 'Analisis Foto' }}</span>
-                </button>
-              </div>
+              <button
+                id="btn-discard-draft"
+                type="button"
+                class="btn btn-secondary"
+                :disabled="isDiscardingDraft"
+                @click="handleDiscardDraft"
+              >
+                {{ isDiscardingDraft ? 'Membuang...' : 'Buang dan mulai baru' }}
+              </button>
             </div>
           </section>
 
-          <PhotoGuideCard :open-by-default="!isFollowUp || !activeRefImageUrl" />
-        </template>
-      </template>
+          <template v-else>
+            <section class="card" aria-label="Formulir unggah foto luka" style="--stagger: 1">
+              <div class="date-row">
+                <div class="date-summary">
+                  <span class="date-label">Tanggal:</span>
+                  <strong>{{ visitDateDisplay }}</strong>
+                  <button
+                    type="button"
+                    class="btn-text"
+                    @click="isEditingDate = !isEditingDate"
+                  >
+                    {{ isEditingDate || dateError ? 'Tutup' : 'Ubah' }}
+                  </button>
+                </div>
+                <Transition name="h3-slide-fade">
+                  <div v-if="isEditingDate || dateError" class="date-input-wrap">
+                    <label class="sr-only" for="tgl">Tanggal pemeriksaan</label>
+                    <input
+                      id="tgl"
+                      v-model="visitDate"
+                      type="date"
+                      :min="minDate"
+                      :max="maxDate"
+                    />
+                  </div>
+                </Transition>
+                <p v-if="dateError" id="tgl-err" class="error" role="alert">{{ dateError }}</p>
+              </div>
+
+              <p v-if="!isFollowUp" class="baseline-note">
+                Foto ini menjadi foto awal untuk kunjungan berikutnya.
+              </p>
+
+              <div v-if="isFollowUp" class="columns">
+                <div class="col">
+                  <ReferencePanel
+                    v-model:active-ref-tab="activeRefTab"
+                    v-model:show-contour="showRefContour"
+                    :has-distinct-latest="hasDistinctLatestRef"
+                    :active-date-label="activeRefDateLabel"
+                    :latest-short-date="latestShortDate"
+                    :active-image-url="activeRefImageUrl"
+                    :active-overlay-url="activeRefOverlayUrl"
+                    :comparison-sentence="refComparison.comparisonSentence"
+                    :missing-photo-sentence="refComparison.missingPhotoSentence"
+                  />
+                </div>
+                <div class="col">
+                  <Transition name="h3-swap" mode="out-in">
+                    <PhotoDropzone
+                      v-if="!selectedFile"
+                      key="drop-follow"
+                      :error="fileError"
+                      :show-sample-button="isDemoModeEnv && patient.is_demo"
+                      :ref-image-url="activeRefImageUrl"
+                      :ref-label="activeRefTab === 'latest' && hasDistinctLatestRef ? 'terakhir' : 'awal'"
+                      :is-follow-up="isFollowUp"
+                      @select="handleSelectedFile"
+                      @sample="loadDemoSamplePhoto"
+                    />
+                    <GhostOverlay
+                      v-else
+                      key="preview-follow"
+                      v-model:ghost-x="ghostX"
+                      v-model:ghost-y="ghostY"
+                      v-model:ghost-scale="ghostScale"
+                      :preview-url="previewUrl"
+                      :file-name="selectedFile.name"
+                      :file-size-text="formatFileSize(selectedFile.size)"
+                      :ref-image-url="activeRefImageUrl"
+                      :ghost-active="ghostActive"
+                      :ghost-opacity="ghostOpacity"
+                      :disabled="isSubmitting"
+                      @replace="clearPhoto"
+                    />
+                  </Transition>
+                </div>
+              </div>
+
+              <div v-else class="single-col">
+                <Transition name="h3-swap" mode="out-in">
+                  <PhotoDropzone
+                    v-if="!selectedFile"
+                    key="drop-single"
+                    :error="fileError"
+                    :show-sample-button="isDemoModeEnv && patient.is_demo"
+                    :ref-image-url="null"
+                    :is-follow-up="false"
+                    @select="handleSelectedFile"
+                    @sample="loadDemoSamplePhoto"
+                  />
+                  <GhostOverlay
+                    v-else
+                    key="preview-single"
+                    v-model:ghost-x="ghostX"
+                    v-model:ghost-y="ghostY"
+                    v-model:ghost-scale="ghostScale"
+                    :preview-url="previewUrl"
+                    :file-name="selectedFile.name"
+                    :file-size-text="formatFileSize(selectedFile.size)"
+                    :ref-image-url="null"
+                    :ghost-active="false"
+                    :ghost-opacity="ghostOpacity"
+                    :disabled="isSubmitting"
+                    @replace="clearPhoto"
+                  />
+                </Transition>
+              </div>
+
+              <Transition name="h3-slide-fade">
+                <div v-if="selectedFile && isFollowUp && activeRefImageUrl" id="ghostCtl" class="ghost-ctl">
+                  <div class="ghost-row">
+                    <button
+                      id="gsw"
+                      type="button"
+                      role="switch"
+                      :aria-checked="ghostActive"
+                      class="swbtn"
+                      @click="ghostActive = !ghostActive"
+                    >
+                      <span class="track" aria-hidden="true"></span>
+                      <span>Tumpuk foto awal</span>
+                    </button>
+
+                    <Transition name="h3-slide-fade">
+                      <div v-if="ghostActive" class="ghost-sliders">
+                        <label class="op" for="gop">
+                          <span>Transparansi</span>
+                          <input
+                            id="gop"
+                            v-model.number="ghostOpacity"
+                            type="range"
+                            min="0"
+                            max="80"
+                            step="5"
+                          />
+                          <output id="gout">{{ ghostOpacity }}%</output>
+                        </label>
+
+                        <label class="op" for="gscale">
+                          <span>Ukuran</span>
+                          <input
+                            id="gscale"
+                            v-model.number="ghostScale"
+                            type="range"
+                            :min="GHOST_SCALE_MIN"
+                            :max="GHOST_SCALE_MAX"
+                            step="1"
+                          />
+                          <output id="gscale-out">{{ ghostScale }}%</output>
+                        </label>
+
+                        <button
+                          id="greset"
+                          type="button"
+                          class="btn btn-secondary btn-xs"
+                          :disabled="!canResetGhost"
+                          @click="resetGhostAll"
+                        >
+                          Atur ulang
+                        </button>
+                      </div>
+                    </Transition>
+                  </div>
+
+                  <p id="ghost-note" class="ghost-note">
+                    Seret foto awal untuk menggeser. Samakan lebar pergelangan atau sisi kaki, bukan tepi luka. Foto yang dianalisis tetap asli.
+                  </p>
+                </div>
+              </Transition>
+
+              <Transition name="h3-slide-fade">
+                <div v-if="submitError" id="submit-error-banner" class="error-banner" role="alert">
+                  <div>
+                    <strong>Foto belum bisa dianalisis</strong>
+                    <p>{{ submitError }}</p>
+                  </div>
+                  <button
+                    id="btn-retry-submit"
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    :disabled="isSubmitting"
+                    @click="handleRunDetection"
+                  >
+                    Coba Lagi
+                  </button>
+                </div>
+              </Transition>
+
+              <div class="sticky-action-bar">
+                <div id="confirm" class="confirm" :class="{ checked: distanceConfirmed }">
+                  <input
+                    id="chk"
+                    v-model="distanceConfirmed"
+                    type="checkbox"
+                    :disabled="isSubmitting"
+                  />
+                  <label id="chk-lbl" for="chk">{{ confirmLabel }}</label>
+                </div>
+
+                <div class="action">
+                  <p
+                    id="reason"
+                    class="reason"
+                    :class="{ 'sr-only': canRunDetection }"
+                    aria-live="polite"
+                  >
+                    {{ statusReasonText }}
+                  </p>
+                  <button
+                    id="run"
+                    type="button"
+                    class="btn btn-primary"
+                    :disabled="!canRunDetection || isSubmitting"
+                    @click="handleRunDetection"
+                  >
+                    <span v-if="isSubmitting" class="spinner" aria-hidden="true"></span>
+                    <span id="run-txt">{{ isSubmitting ? 'Menganalisis foto...' : 'Analisis Foto' }}</span>
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <PhotoGuideCard
+              :open-by-default="!isFollowUp || !activeRefImageUrl"
+              style="--stagger: 2"
+            />
+          </template>
+        </div>
+      </Transition>
 
       <div id="live" class="sr-only" aria-live="polite">{{ liveAnnouncement }}</div>
     </main>

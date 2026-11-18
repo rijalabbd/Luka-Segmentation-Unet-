@@ -199,14 +199,16 @@ function handleDrop(event: DragEvent) {
     </div>
     <p v-if="error" id="ferr" class="error" role="alert">{{ error }}</p>
 
-    <CameraCapture
-      v-if="showCamera"
-      :ref-image-url="refImageUrl"
-      :ref-label="refLabel"
-      @capture="handleCameraCapture"
-      @cancel="handleCameraCancel"
-      @fallback="handleCameraFallback"
-    />
+    <Transition name="cam-fade">
+      <CameraCapture
+        v-if="showCamera"
+        :ref-image-url="refImageUrl"
+        :ref-label="refLabel"
+        @capture="handleCameraCapture"
+        @cancel="handleCameraCancel"
+        @fallback="handleCameraFallback"
+      />
+    </Transition>
   </div>
 </template>
 
@@ -237,7 +239,11 @@ function handleDrop(event: DragEvent) {
   gap: 14px;
   transition:
     background-color var(--dur),
-    border-color var(--dur);
+    border-color var(--dur),
+    transform 100ms cubic-bezier(0.2, 0, 0, 1);
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 .drop.dragging {
   border-color: var(--teal);
@@ -294,7 +300,11 @@ function handleDrop(event: DragEvent) {
   white-space: nowrap;
   transition:
     background-color var(--dur),
-    border-color var(--dur);
+    border-color var(--dur),
+    transform 100ms cubic-bezier(0.2, 0, 0, 1);
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 .btn:focus-visible {
   outline: 2px solid var(--navy);
@@ -353,9 +363,21 @@ function handleDrop(event: DragEvent) {
     box-sizing: border-box;
   }
 }
+.cam-fade-enter-active {
+  transition: opacity 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+.cam-fade-leave-active {
+  transition: opacity 150ms cubic-bezier(0.4, 0, 1, 1);
+}
+.cam-fade-enter-from,
+.cam-fade-leave-to {
+  opacity: 0;
+}
 @media (prefers-reduced-motion: reduce) {
   .drop,
-  .btn {
+  .btn,
+  .cam-fade-enter-active,
+  .cam-fade-leave-active {
     transition: none;
   }
 }
