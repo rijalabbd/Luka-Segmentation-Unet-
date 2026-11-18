@@ -117,34 +117,36 @@ onBeforeUnmount(() => {
       </button>
     </template>
 
-    <Transition name="ref-modal">
-      <div
-        v-if="isZoomOpen && displayedImageUrl"
-        id="zoom"
-        class="modal-back"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="refTitle"
-        @click.self="isZoomOpen = false"
-      >
-        <div class="modal wide">
-          <div class="cap">
-            <h2>{{ refTitle }}</h2>
-            <button id="z-close" type="button" class="btn" @click="isZoomOpen = false">Tutup</button>
+    <Teleport to="body">
+      <Transition name="ref-modal">
+        <div
+          v-if="isZoomOpen && displayedImageUrl"
+          id="zoom"
+          class="modal-back"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="refTitle"
+          @click.self="isZoomOpen = false"
+        >
+          <div class="modal wide">
+            <div class="cap">
+              <h2>{{ refTitle }}</h2>
+              <button id="z-close" type="button" class="btn" @click="isZoomOpen = false">Tutup</button>
+            </div>
+            <img :src="displayedImageUrl" :alt="refTitle" />
+            <label v-if="activeOverlayUrl" class="contour-toggle">
+              <input
+                id="toggle-ref-contour"
+                type="checkbox"
+                :checked="showContour"
+                @change="handleContourChange"
+              />
+              <span>Tampilkan garis tepi luka</span>
+            </label>
           </div>
-          <img :src="displayedImageUrl" :alt="refTitle" />
-          <label v-if="activeOverlayUrl" class="contour-toggle">
-            <input
-              id="toggle-ref-contour"
-              type="checkbox"
-              :checked="showContour"
-              @change="handleContourChange"
-            />
-            <span>Tampilkan garis tepi luka</span>
-          </label>
         </div>
-      </div>
-    </Transition>
+      </Transition>
+    </Teleport>
   </section>
 </template>
 
@@ -239,13 +241,20 @@ onBeforeUnmount(() => {
   color: var(--text-muted);
 }
 .modal-back {
+  --navy: #0f2942;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --surface: #ffffff;
+  --bg: #f8fafc;
+  --radius: 6px;
   position: fixed;
   inset: 0;
   background: rgba(15, 23, 42, 0.55);
   display: grid;
   place-items: center;
   padding: 16px;
-  z-index: 50;
+  z-index: 1000;
+  font-family: var(--sans);
 }
 .modal.wide {
   background: #fff;

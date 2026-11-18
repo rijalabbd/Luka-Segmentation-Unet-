@@ -39,83 +39,87 @@ watch(
 </script>
 
 <template>
-  <div
-    v-if="showSave"
-    id="mSave"
-    class="modal-back"
-    @click.self="emit('close')"
-    @keydown.esc="emit('close')"
-  >
+  <Transition name="modal-fade">
     <div
-      class="modal"
-      role="alertdialog"
-      aria-modal="true"
-      aria-labelledby="ms-t"
-      aria-describedby="ms-d"
+      v-if="showSave"
+      id="mSave"
+      class="modal-back"
+      @click.self="emit('close')"
+      @keydown.esc="emit('close')"
     >
-      <h2 id="ms-t">Simpan hasil pemeriksaan?</h2>
-      <p id="ms-d">{{ saveDescription }}</p>
-      <p v-if="saveError" id="saveErr" class="err" role="alert">{{ saveError }}</p>
-      <div class="btns">
-        <button class="btn btn-secondary" type="button" :disabled="isConfirming" @click="emit('close')">
-          Batal
-        </button>
-        <button
-          id="doSave"
-          ref="saveConfirmRef"
-          class="btn btn-primary"
-          type="button"
-          :disabled="isConfirming"
-          @click="emit('confirmSave')"
-        >
-          {{ isConfirming ? 'Menyimpan...' : 'Konfirmasi dan Simpan' }}
-        </button>
+      <div
+        class="modal"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="ms-t"
+        aria-describedby="ms-d"
+      >
+        <h2 id="ms-t">Simpan hasil pemeriksaan?</h2>
+        <p id="ms-d">{{ saveDescription }}</p>
+        <p v-if="saveError" id="saveErr" class="err" role="alert">{{ saveError }}</p>
+        <div class="btns">
+          <button class="btn btn-secondary" type="button" :disabled="isConfirming" @click="emit('close')">
+            Batal
+          </button>
+          <button
+            id="doSave"
+            ref="saveConfirmRef"
+            class="btn btn-primary"
+            type="button"
+            :disabled="isConfirming"
+            @click="emit('confirmSave')"
+          >
+            {{ isConfirming ? 'Menyimpan...' : 'Konfirmasi dan Simpan' }}
+          </button>
+        </div>
       </div>
     </div>
-  </div>
+  </Transition>
 
-  <div
-    v-if="showDiscard"
-    id="mDiscard"
-    class="modal-back"
-    @click.self="emit('close')"
-    @keydown.esc="emit('close')"
-  >
+  <Transition name="modal-fade">
     <div
-      class="modal"
-      role="alertdialog"
-      aria-modal="true"
-      aria-labelledby="md-t"
-      aria-describedby="md-d"
+      v-if="showDiscard"
+      id="mDiscard"
+      class="modal-back"
+      @click.self="emit('close')"
+      @keydown.esc="emit('close')"
     >
-      <h2 id="md-t">Foto ulang pemeriksaan?</h2>
-      <p id="md-d">
-        Pemeriksaan ke-{{ visitNumber }} belum tersimpan dan akan dihapus, termasuk kalibrasi
-        penggaris jika ada. Anda akan kembali ke halaman Unggah Foto.
-      </p>
-      <p v-if="discardError" class="err" role="alert">{{ discardError }}</p>
-      <div class="btns">
-        <button
-          ref="discardCancelRef"
-          class="btn btn-secondary"
-          type="button"
-          :disabled="isDiscarding"
-          @click="emit('close')"
-        >
-          Batal
-        </button>
-        <button
-          id="doDiscard"
-          class="btn btn-danger"
-          type="button"
-          :disabled="isDiscarding"
-          @click="emit('confirmDiscard')"
-        >
-          {{ isDiscarding ? 'Menghapus...' : 'Hapus dan Foto Ulang' }}
-        </button>
+      <div
+        class="modal"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="md-t"
+        aria-describedby="md-d"
+      >
+        <h2 id="md-t">Foto ulang pemeriksaan?</h2>
+        <p id="md-d">
+          Pemeriksaan ke-{{ visitNumber }} belum tersimpan dan akan dihapus, termasuk kalibrasi
+          penggaris jika ada. Anda akan kembali ke halaman Unggah Foto.
+        </p>
+        <p v-if="discardError" class="err" role="alert">{{ discardError }}</p>
+        <div class="btns">
+          <button
+            ref="discardCancelRef"
+            class="btn btn-secondary"
+            type="button"
+            :disabled="isDiscarding"
+            @click="emit('close')"
+          >
+            Batal
+          </button>
+          <button
+            id="doDiscard"
+            class="btn btn-danger"
+            type="button"
+            :disabled="isDiscarding"
+            @click="emit('confirmDiscard')"
+          >
+            {{ isDiscarding ? 'Menghapus...' : 'Hapus dan Foto Ulang' }}
+          </button>
+        </div>
       </div>
     </div>
-  </div>
+  </Transition>
 </template>
 
 <style scoped>
@@ -125,10 +129,26 @@ watch(
 .modal p { margin: 0; font-size: 14px; color: var(--text-2); line-height: 1.6; }
 .modal .btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap; }
 .err { margin-top: 10px; font-size: 14px; color: var(--error); font-weight: 500; }
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; border-radius: 6px; border: 1px solid transparent; cursor: pointer; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; border-radius: 6px; border: 1px solid transparent; cursor: pointer; transition: background-color 150ms, border-color 150ms, transform 100ms cubic-bezier(0.2, 0, 0, 1); }
+.btn:active:not(:disabled) { transform: scale(0.98); }
 .btn:disabled { background: #e2e8f0; color: #475569; border-color: #cbd5e1; cursor: not-allowed; }
 .btn-primary { background: var(--navy); color: #fff; }
 .btn-secondary { background: var(--surface); color: var(--navy); border-color: var(--border-strong); }
 .btn-danger { background: var(--error); color: #fff; }
+.modal-fade-enter-active { transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1); }
+.modal-fade-leave-active { transition: opacity 140ms cubic-bezier(0.4, 0, 1, 1); }
+.modal-fade-enter-from,
+.modal-fade-leave-to { opacity: 0; }
+.modal-fade-enter-active .modal { transition: transform 220ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms cubic-bezier(0.2, 0, 0, 1); }
+.modal-fade-leave-active .modal { transition: transform 140ms cubic-bezier(0.4, 0, 1, 1), opacity 140ms cubic-bezier(0.4, 0, 1, 1); }
+.modal-fade-enter-from .modal { transform: scale(0.95) translateY(8px); opacity: 0; }
+.modal-fade-leave-to .modal { transform: scale(0.97); opacity: 0; }
 @media (max-width: 760px) { .modal .btns { flex-direction: column-reverse; } .modal .btns .btn { width: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .modal-fade-enter-active,
+  .modal-fade-leave-active,
+  .modal-fade-enter-active .modal,
+  .modal-fade-leave-active .modal,
+  .btn { transition: none; }
+}
 </style>

@@ -323,7 +323,7 @@ watch(() => route.params.visitId, () => loadPageData())
         Memuat detail hasil pemeriksaan...
       </div>
 
-      <template v-else-if="visit">
+      <div v-else-if="visit" class="h4-workspace">
         <section class="patient" aria-label="Informasi pasien">
           <div class="p-row-id">
             <span class="rm">{{ visit.patient_id }}</span>
@@ -385,13 +385,16 @@ watch(() => route.params.visitId, () => loadPageData())
                 <figure id="figSekarang" class="fig">
                   <div class="fig-label">Pemeriksaan sekarang</div>
                   <div class="fig-frame">
-                    <img
-                      v-if="segmentationDisplayUrl"
-                      id="imgSegmentation"
-                      :src="segmentationDisplayUrl"
-                      alt="Foto luka pemeriksaan sekarang dengan garis hijau batas luka"
-                    />
-                    <span v-else class="m-sub">Foto pemeriksaan tidak tersedia</span>
+                    <Transition name="h4-img-fade" mode="out-in">
+                      <img
+                        v-if="segmentationDisplayUrl"
+                        id="imgSegmentation"
+                        :key="segmentationDisplayUrl"
+                        :src="segmentationDisplayUrl"
+                        alt="Foto luka pemeriksaan sekarang dengan garis hijau batas luka"
+                      />
+                      <span v-else key="no-seg-follow" class="m-sub">Foto pemeriksaan tidak tersedia</span>
+                    </Transition>
                   </div>
                 </figure>
               </div>
@@ -412,13 +415,16 @@ watch(() => route.params.visitId, () => loadPageData())
                 <figure class="fig">
                   <div class="fig-label">Batas Luka</div>
                   <div class="fig-frame">
-                    <img
-                      v-if="segmentationDisplayUrl"
-                      id="imgSegmentation"
-                      :src="segmentationDisplayUrl"
-                      alt="Foto luka dengan garis hijau batas luka"
-                    />
-                    <span v-else class="m-sub">Foto batas luka tidak tersedia</span>
+                    <Transition name="h4-img-fade" mode="out-in">
+                      <img
+                        v-if="segmentationDisplayUrl"
+                        id="imgSegmentation"
+                        :key="segmentationDisplayUrl"
+                        :src="segmentationDisplayUrl"
+                        alt="Foto luka dengan garis hijau batas luka"
+                      />
+                      <span v-else key="no-seg-base" class="m-sub">Foto batas luka tidak tersedia</span>
+                    </Transition>
                   </div>
                 </figure>
               </div>
@@ -532,7 +538,7 @@ watch(() => route.params.visitId, () => loadPageData())
         <div class="disclaimer">
           <p>Hasil ini merupakan estimasi dari foto, bukan diagnosis medis.</p>
         </div>
-      </template>
+      </div>
     </main>
 
     <VisitActionModals
@@ -550,7 +556,9 @@ watch(() => route.params.visitId, () => loadPageData())
     />
 
     <div aria-live="polite">
-      <div v-if="toastMessage" class="toast" role="status">{{ toastMessage }}</div>
+      <Transition name="h4-toast">
+        <div v-if="toastMessage" class="toast" role="status">{{ toastMessage }}</div>
+      </Transition>
     </div>
   </div>
 </template>

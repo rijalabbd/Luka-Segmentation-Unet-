@@ -252,8 +252,8 @@ watch(() => route.params.patientId, () => loadPageData())
         Memuat riwayat pemeriksaan pasien...
       </div>
 
-      <template v-else-if="patient">
-        <section id="overview" class="card overview" aria-labelledby="ov-name">
+      <div v-else-if="patient" class="h5-workspace">
+        <section id="overview" class="card overview" aria-labelledby="ov-name" style="--stagger: 0">
           <div class="ov-top">
             <div>
               <div class="name-row">
@@ -323,15 +323,16 @@ watch(() => route.params.patientId, () => loadPageData())
           </div>
         </section>
 
-        <TrendChart :visits="sortedVisits" :patient-id="patient.id" />
+        <TrendChart :visits="sortedVisits" :patient-id="patient.id" style="--stagger: 1" />
 
         <VisitHistoryTable
           :visits="sortedVisits"
           :allow-delete="true"
+          style="--stagger: 2"
           @request-delete="openDeleteVisitModal"
         />
 
-        <section id="dangerZone" class="danger" aria-labelledby="t-danger">
+        <section id="dangerZone" class="danger" aria-labelledby="t-danger" style="--stagger: 3">
           <div>
             <h2 id="t-danger">Zona Bahaya</h2>
             <p>Tindakan di area ini bersifat permanen dan mempengaruhi seluruh rekam medis pasien.</p>
@@ -346,7 +347,7 @@ watch(() => route.params.patientId, () => loadPageData())
             Hapus Seluruh Data Pasien
           </button>
         </section>
-      </template>
+      </div>
     </main>
 
     <PatientDangerModals
@@ -366,7 +367,9 @@ watch(() => route.params.patientId, () => loadPageData())
     />
 
     <div aria-live="polite">
-      <div v-if="toastMessage" class="toast" role="status">{{ toastMessage }}</div>
+      <Transition name="h5-toast">
+        <div v-if="toastMessage" class="toast" role="status">{{ toastMessage }}</div>
+      </Transition>
     </div>
   </div>
 </template>

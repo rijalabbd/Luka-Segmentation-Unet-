@@ -173,6 +173,13 @@ async function copyNarrative(text: string | null | undefined, successMsg: string
 .tab:hover { color: var(--navy); }
 .tab[aria-selected='true'] { color: var(--navy); font-weight: 650; border-bottom-color: var(--teal); }
 .tabpanel { padding: 20px 22px 16px; }
+.tabpanel:not([hidden]) {
+  animation: tab-panel-in 200ms cubic-bezier(0.2, 0, 0, 1) backwards;
+}
+@keyframes tab-panel-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
 .narr-body { margin: 0; font-size: 15px; line-height: 1.75; color: var(--text); max-width: 880px; white-space: pre-line; }
 .narr-empty { margin: 0; font-size: 14px; color: var(--muted); font-style: italic; }
 .care-guide {
@@ -200,5 +207,9 @@ async function copyNarrative(text: string | null | undefined, successMsg: string
   .tablist { padding: 0 16px; gap: 16px; }
   .tabpanel { padding: 16px 16px 14px; }
   .source-muted { margin: 0 16px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabpanel:not([hidden]) { animation: none; }
+  .tab { transition: none; }
 }
 </style>

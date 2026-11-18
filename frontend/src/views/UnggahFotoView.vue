@@ -381,20 +381,19 @@ onBeforeUnmount(() => {
         </Transition>
       </div>
 
-      <Transition name="h3-stage" mode="out-in" appear>
-        <div v-if="isLoading" key="loading" class="card loading-card">
-          <p class="muted">Memuat data pasien...</p>
-        </div>
+      <div v-if="isLoading" class="card loading-card">
+        <p class="muted">Memuat data pasien...</p>
+      </div>
 
-        <div v-else-if="pageError" key="error" class="error-banner" role="alert">
-          <div>
-            <strong>Data pasien tidak dapat dimuat</strong>
-            <p>{{ pageError }}</p>
-          </div>
-          <button type="button" class="btn btn-secondary btn-sm" @click="loadPageData">Muat Ulang</button>
+      <div v-else-if="pageError" class="error-banner" role="alert">
+        <div>
+          <strong>Data pasien tidak dapat dimuat</strong>
+          <p>{{ pageError }}</p>
         </div>
+        <button type="button" class="btn btn-secondary btn-sm" @click="loadPageData">Muat Ulang</button>
+      </div>
 
-        <div v-else-if="patient" key="workspace" class="h3-workspace">
+      <div v-else-if="patient" class="h3-workspace">
           <section class="patient" aria-label="Identitas pasien" style="--stagger: 0">
             <div class="p-line">
               <span class="p-rm">{{ patient.id }}</span>
@@ -679,7 +678,6 @@ onBeforeUnmount(() => {
             />
           </template>
         </div>
-      </Transition>
 
       <div id="live" class="sr-only" aria-live="polite">{{ liveAnnouncement }}</div>
     </main>

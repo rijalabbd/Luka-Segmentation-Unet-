@@ -113,118 +113,122 @@ watch(
 </script>
 
 <template>
-  <div
-    v-if="visitToDelete"
-    id="mVisit"
-    class="modal-back"
-    @click.self="emit('close')"
-    @keydown="handleDialogKeydown($event, visitModalRef)"
-  >
+  <Transition name="modal-fade">
     <div
-      ref="visitModalRef"
-      class="modal"
-      role="alertdialog"
-      aria-modal="true"
-      aria-labelledby="mv-t"
-      aria-describedby="mv-d"
+      v-if="visitToDelete"
+      id="mVisit"
+      class="modal-back"
+      @click.self="emit('close')"
+      @keydown="handleDialogKeydown($event, visitModalRef)"
     >
-      <h2 id="mv-t">Hapus Data Kunjungan Terakhir?</h2>
-      <p id="mv-d">{{ visitDescription }}</p>
-      <p id="mv-log" class="log-note">{{ lifoNote }}</p>
-      <p v-if="visitError" id="visitDeleteErr" class="err" role="alert">{{ visitError }}</p>
-      <div class="btns">
-        <button
-          ref="visitCancelBtnRef"
-          class="btn btn-secondary"
-          type="button"
-          :disabled="isDeletingVisit"
-          @click="emit('close')"
-        >
-          Batal
-        </button>
-        <button
-          id="doDeleteVisit"
-          class="btn btn-danger"
-          type="button"
-          :disabled="isDeletingVisit"
-          @click="emit('confirmDeleteVisit')"
-        >
-          {{ isDeletingVisit ? 'Menghapus...' : 'Hapus Kunjungan' }}
-        </button>
+      <div
+        ref="visitModalRef"
+        class="modal"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="mv-t"
+        aria-describedby="mv-d"
+      >
+        <h2 id="mv-t">Hapus Data Kunjungan Terakhir?</h2>
+        <p id="mv-d">{{ visitDescription }}</p>
+        <p id="mv-log" class="log-note">{{ lifoNote }}</p>
+        <p v-if="visitError" id="visitDeleteErr" class="err" role="alert">{{ visitError }}</p>
+        <div class="btns">
+          <button
+            ref="visitCancelBtnRef"
+            class="btn btn-secondary"
+            type="button"
+            :disabled="isDeletingVisit"
+            @click="emit('close')"
+          >
+            Batal
+          </button>
+          <button
+            id="doDeleteVisit"
+            class="btn btn-danger"
+            type="button"
+            :disabled="isDeletingVisit"
+            @click="emit('confirmDeleteVisit')"
+          >
+            {{ isDeletingVisit ? 'Menghapus...' : 'Hapus Kunjungan' }}
+          </button>
+        </div>
       </div>
     </div>
-  </div>
+  </Transition>
 
-  <div
-    v-if="showPatientModal"
-    id="mPatient"
-    class="modal-back"
-    @click.self="emit('close')"
-    @keydown="handleDialogKeydown($event, patientModalRef)"
-  >
+  <Transition name="modal-fade">
     <div
-      ref="patientModalRef"
-      class="modal"
-      role="alertdialog"
-      aria-modal="true"
-      aria-labelledby="mp-t"
-      aria-describedby="mp-d"
+      v-if="showPatientModal"
+      id="mPatient"
+      class="modal-back"
+      @click.self="emit('close')"
+      @keydown="handleDialogKeydown($event, patientModalRef)"
     >
-      <h2 id="mp-t">Hapus Seluruh Rekam Pasien {{ patient.id }}?</h2>
-      <p id="mp-d">
-        Tindakan ini akan menghapus identitas {{ patient.nama || patient.id }} ({{ patient.id }})
-        beserta seluruh {{ visitCount }} riwayat kunjungan, citra luka, hasil segmentasi masker,
-        dan analisis longitudinal secara permanen.
-      </p>
-      <p class="warn-box">
-        Tindakan ini permanen dan tidak dapat dibatalkan setelah dikonfirmasi.
-      </p>
+      <div
+        ref="patientModalRef"
+        class="modal"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="mp-t"
+        aria-describedby="mp-d"
+      >
+        <h2 id="mp-t">Hapus Seluruh Rekam Pasien {{ patient.id }}?</h2>
+        <p id="mp-d">
+          Tindakan ini akan menghapus identitas {{ patient.nama || patient.id }} ({{ patient.id }})
+          beserta seluruh {{ visitCount }} riwayat kunjungan, citra luka, hasil segmentasi masker,
+          dan analisis longitudinal secara permanen.
+        </p>
+        <p class="warn-box">
+          Tindakan ini permanen dan tidak dapat dibatalkan setelah dikonfirmasi.
+        </p>
 
-      <div class="field">
-        <label for="confirmRM">
-          Ketik <b class="mono">{{ patient.id }}</b> untuk mengonfirmasi
-        </label>
-        <input
-          id="confirmRM"
-          ref="confirmRmInputRef"
-          v-model="confirmRmText"
-          class="control mono"
-          type="text"
-          autocomplete="off"
-          autocapitalize="characters"
-          spellcheck="false"
-          :placeholder="patient.id"
-          :disabled="isDeletingPatient"
-          :aria-invalid="Boolean(confirmRmText.trim() && !isRmMatch)"
-          aria-describedby="confirm-hint"
-          @keydown.enter="isRmMatch && !isDeletingPatient && emit('confirmDeletePatient')"
-        />
-        <p id="confirm-hint" class="hint" role="status" aria-live="polite">{{ confirmHint }}</p>
-      </div>
+        <div class="field">
+          <label for="confirmRM">
+            Ketik <b class="mono">{{ patient.id }}</b> untuk mengonfirmasi
+          </label>
+          <input
+            id="confirmRM"
+            ref="confirmRmInputRef"
+            v-model="confirmRmText"
+            class="control mono"
+            type="text"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            :placeholder="patient.id"
+            :disabled="isDeletingPatient"
+            :aria-invalid="Boolean(confirmRmText.trim() && !isRmMatch)"
+            aria-describedby="confirm-hint"
+            @keydown.enter="isRmMatch && !isDeletingPatient && emit('confirmDeletePatient')"
+          />
+          <p id="confirm-hint" class="hint" role="status" aria-live="polite">{{ confirmHint }}</p>
+        </div>
 
-      <p v-if="patientError" id="patientDeleteErr" class="err" role="alert">{{ patientError }}</p>
+        <p v-if="patientError" id="patientDeleteErr" class="err" role="alert">{{ patientError }}</p>
 
-      <div class="btns">
-        <button
-          class="btn btn-secondary"
-          type="button"
-          :disabled="isDeletingPatient"
-          @click="emit('close')"
-        >
-          Batal
-        </button>
-        <button
-          id="doDeletePatient"
-          class="btn btn-danger"
-          type="button"
-          :disabled="!isRmMatch || isDeletingPatient"
-          @click="emit('confirmDeletePatient')"
-        >
-          {{ isDeletingPatient ? 'Menghapus Pasien...' : 'Hapus Pasien Permanen' }}
-        </button>
+        <div class="btns">
+          <button
+            class="btn btn-secondary"
+            type="button"
+            :disabled="isDeletingPatient"
+            @click="emit('close')"
+          >
+            Batal
+          </button>
+          <button
+            id="doDeletePatient"
+            class="btn btn-danger"
+            type="button"
+            :disabled="!isRmMatch || isDeletingPatient"
+            @click="emit('confirmDeletePatient')"
+          >
+            {{ isDeletingPatient ? 'Menghapus Pasien...' : 'Hapus Pasien Permanen' }}
+          </button>
+        </div>
       </div>
     </div>
-  </div>
+  </Transition>
 </template>
 
 <style scoped>
@@ -262,7 +266,9 @@ watch(
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
   padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; border-radius: 6px;
   border: 1px solid transparent; cursor: pointer;
+  transition: background-color 150ms, border-color 150ms, transform 100ms cubic-bezier(0.2, 0, 0, 1);
 }
+.btn:active:not(:disabled) { transform: scale(0.98); }
 .btn-secondary { background: var(--surface); color: var(--navy); border-color: var(--border-strong); }
 .btn-secondary:hover:not(:disabled) { border-color: var(--navy); background: var(--bg); }
 .btn-danger { background: var(--error); color: #fff; }
@@ -270,8 +276,27 @@ watch(
 .btn-danger:disabled, .btn-secondary:disabled {
   background: #e2e8f0; color: #475569; border-color: #cbd5e1; cursor: not-allowed;
 }
+.modal-fade-enter-active { transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1); }
+.modal-fade-leave-active { transition: opacity 140ms cubic-bezier(0.4, 0, 1, 1); }
+.modal-fade-enter-from,
+.modal-fade-leave-to { opacity: 0; }
+.modal-fade-enter-active .modal {
+  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.modal-fade-leave-active .modal {
+  transition: transform 140ms cubic-bezier(0.4, 0, 1, 1), opacity 140ms cubic-bezier(0.4, 0, 1, 1);
+}
+.modal-fade-enter-from .modal { transform: scale(0.95) translateY(8px); opacity: 0; }
+.modal-fade-leave-to .modal { transform: scale(0.97); opacity: 0; }
 @media (max-width: 767px) {
   .btns { flex-direction: column-reverse; }
   .btns .btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal-fade-enter-active,
+  .modal-fade-leave-active,
+  .modal-fade-enter-active .modal,
+  .modal-fade-leave-active .modal,
+  .btn { transition: none; }
 }
 </style>

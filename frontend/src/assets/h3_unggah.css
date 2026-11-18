@@ -1263,44 +1263,36 @@
 }
 
 .h3-page .h3-workspace > .patient,
-.h3-page .h3-workspace > .card,
-.h3-page .h3-workspace > .draft-banner,
 .h3-page .h3-workspace > .guide-card {
-  animation: h3-stagger-up 280ms cubic-bezier(0.2, 0, 0, 1) both;
-  animation-delay: calc(var(--stagger, 0) * 55ms);
+  animation: h3-fade-up 220ms cubic-bezier(0.2, 0, 0, 1) backwards;
+  animation-delay: calc(var(--stagger, 0) * 45ms);
 }
 
-@keyframes h3-stagger-up {
+.h3-page .h3-workspace > .card,
+.h3-page .h3-workspace > .draft-banner {
+  animation: h3-fade-in 220ms cubic-bezier(0.2, 0, 0, 1) backwards;
+  animation-delay: 45ms;
+}
+
+@keyframes h3-fade-up {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(6px);
   }
+
   to {
     opacity: 1;
     transform: none;
   }
 }
 
-.h3-stage-enter-active {
-  transition:
-    opacity 240ms cubic-bezier(0.2, 0, 0, 1),
-    transform 240ms cubic-bezier(0.2, 0, 0, 1);
-}
-
-.h3-stage-leave-active {
-  transition:
-    opacity 150ms cubic-bezier(0.4, 0, 1, 1),
-    transform 150ms cubic-bezier(0.4, 0, 1, 1);
-}
-
-.h3-stage-enter-from {
-  opacity: 0;
-  transform: translateY(8px);
-}
-
-.h3-stage-leave-to {
-  opacity: 0;
-  transform: translateY(-4px);
+@keyframes h3-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .h3-swap-enter-active {
@@ -1358,16 +1350,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .h3-page .spinner,
-  .h3-page .h3-workspace > .patient,
-  .h3-page .h3-workspace > .card,
-  .h3-page .h3-workspace > .draft-banner,
-  .h3-page .h3-workspace > .guide-card {
+  .h3-page .h3-workspace>.patient,
+  .h3-page .h3-workspace>.card,
+  .h3-page .h3-workspace>.draft-banner,
+  .h3-page .h3-workspace>.guide-card {
     animation: none;
   }
 
-  .h3-stage-enter-active,
-  .h3-stage-leave-active,
   .h3-swap-enter-active,
   .h3-swap-leave-active,
   .h3-slide-fade-enter-active,
