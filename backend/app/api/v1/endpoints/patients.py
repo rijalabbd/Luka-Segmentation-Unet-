@@ -1,5 +1,6 @@
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+import re
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, Response, UploadFile, status
@@ -10,7 +11,7 @@ from sqlalchemy.orm import selectinload
 from app.core.config import settings
 from app.core.database import DBSession
 from app.models.patient import Patient, Visit
-from app.schemas.patient import PatientCreate, PatientSummaryResponse
+from app.schemas.patient import NextRmResponse, PatientCreate, PatientSummaryResponse
 from app.schemas.visit import VisitResponse
 from app.services.pac import build_patient_summary, calculate_relative_area
 from app.services.segmentation import SegmentationDep
@@ -70,6 +71,19 @@ def _norm(s: str | None) -> str:
     return " ".join(s.lower().replace(".", "").split())
 
 
+NUMERIC_RM_REGEX = re.compile(r"^RM-(\d+)$")
+
+
+def _compute_next_rm(rm_codes: list[str]) -> str:
+    """Hitung kode RM-#### berikutnya dari angka terbesar yang cocok ^RM-\\d+$."""
+    max_num = 0
+    for code in rm_codes:
+        match = NUMERIC_RM_REGEX.fullmatch(code.strip().upper())
+        if match:
+            max_num = max(max_num, int(match.group(1)))
+    return f"RM-{max_num + 1:04d}"
+
+
 async def _get_patient_or_404(db: DBSession, patient_id: str) -> Patient:
     normalized = patient_id.strip().upper()
     stmt = (
@@ -113,6 +127,13 @@ async def list_patients(
             if any(term in _norm(field) for field in (s.id, s.nama, s.lokasi))
         ]
     return summaries
+
+
+@router.get("/next-rm", response_model=NextRmResponse)
+async def get_next_rm(db: DBSession) -> NextRmResponse:
+    result = await db.execute(select(Patient.rm_code))
+    rm_codes = list(result.scalars().all())
+    return NextRmResponse(next_rm=_compute_next_rm(rm_codes))
 
 
 @router.get("/{patient_id}", response_model=PatientSummaryResponse)

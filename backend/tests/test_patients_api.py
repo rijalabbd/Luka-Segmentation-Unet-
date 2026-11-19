@@ -199,3 +199,69 @@ async def test_12_get_patient_by_rm_code_and_404(client: AsyncClient) -> None:
 
     not_found = await client.get("/api/v1/patients/RM-9999")
     assert not_found.status_code == 404
+
+
+async def test_13_next_rm_empty_db_returns_rm_0001(client: AsyncClient) -> None:
+    test_engine = create_async_engine(settings.resolved_test_database_url, future=True)
+    TestSessionLocal = async_sessionmaker(test_engine, expire_on_commit=False, class_=AsyncSession)
+    async with TestSessionLocal() as session:
+        await session.execute(delete(Visit))
+        await session.execute(delete(Patient))
+        await session.commit()
+    await test_engine.dispose()
+
+    res = await client.get("/api/v1/patients/next-rm")
+    assert res.status_code == 200
+    assert res.json() == {"next_rm": "RM-0001"}
+
+
+async def test_14_next_rm_ignores_non_rm_and_includes_demo(client: AsyncClient) -> None:
+    await client.post(
+        "/api/v1/patients",
+        json={"id": "Patient_10", "nama": "LUTSeg 10", "consent": True, "is_demo": False},
+    )
+    await client.post(
+        "/api/v1/patients",
+        json={"id": "LUTSEG-01", "nama": "Non RM", "consent": True, "is_demo": False},
+    )
+    await client.post(
+        "/api/v1/patients",
+        json={"id": "RM-12A", "nama": "Bukan Angka", "consent": True, "is_demo": False},
+    )
+
+    res = await client.get("/api/v1/patients/next-rm")
+    assert res.status_code == 200
+    assert res.json() == {"next_rm": "RM-0024"}
+
+
+async def test_15_next_rm_handles_number_gaps_max_plus_one(client: AsyncClient) -> None:
+    await client.post(
+        "/api/v1/patients",
+        json={"id": "RM-0050", "nama": "Celah Angka", "consent": True, "is_demo": False},
+    )
+    res = await client.get("/api/v1/patients/next-rm")
+    assert res.status_code == 200
+    assert res.json() == {"next_rm": "RM-0051"}
+
+
+async def test_16_next_rm_conflict_409_refreshes_next_suggestion(client: AsyncClient) -> None:
+    first_res = await client.get("/api/v1/patients/next-rm")
+    assert first_res.status_code == 200
+    suggested = first_res.json()["next_rm"]
+    assert suggested == "RM-0024"
+
+    created = await client.post(
+        "/api/v1/patients",
+        json={"id": suggested, "nama": "Tn. Baru", "consent": True},
+    )
+    assert created.status_code == 201
+
+    conflict = await client.post(
+        "/api/v1/patients",
+        json={"id": suggested, "nama": "Tn. Duplikat", "consent": True},
+    )
+    assert conflict.status_code == 409
+
+    next_res = await client.get("/api/v1/patients/next-rm")
+    assert next_res.status_code == 200
+    assert next_res.json() == {"next_rm": "RM-0025"}

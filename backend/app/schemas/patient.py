@@ -100,3 +100,7 @@ class PatientSummaryResponse(BaseModel):
     status: PatientTrendBadge = "belum_ada"
     trend_status: str = "Belum ada kunjungan"
     is_demo: bool = False
+
+
+class NextRmResponse(BaseModel):
+    next_rm: str
