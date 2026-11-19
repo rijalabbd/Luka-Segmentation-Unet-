@@ -64,7 +64,6 @@
   top: 10px;
 }
 
-/* Header matching H2 */
 .topbar {
   min-height: 64px;
   background: var(--surface);
@@ -173,7 +172,6 @@
   background: #dc2626;
 }
 
-/* Main workspace */
 .main-container {
   max-width: 1120px;
   margin: 0 auto;
@@ -204,7 +202,6 @@
   color: var(--navy);
 }
 
-/* Cards */
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -303,7 +300,64 @@
   justify-content: flex-start;
 }
 
-/* Error & Danger */
+.h5-skeleton {
+  display: grid;
+  gap: 16px;
+}
+.skel-summary,
+.skel-list {
+  padding: 20px 22px;
+  display: grid;
+  gap: 12px;
+}
+.skel-line {
+  border-radius: 6px;
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background-size: 200% 100%;
+  animation: h5-skel 1.2s ease-in-out infinite;
+}
+.skel-title {
+  width: 48%;
+  height: 24px;
+}
+.skel-sub {
+  width: 68%;
+  height: 16px;
+}
+.skel-badge {
+  width: 140px;
+  height: 26px;
+  border-radius: 999px;
+}
+.skel-verdict {
+  width: 82%;
+  height: 20px;
+}
+.skel-bar {
+  width: 100%;
+  height: 14px;
+}
+.skel-btn {
+  width: 180px;
+  height: 44px;
+}
+.skel-list-head {
+  width: 40%;
+  height: 20px;
+}
+.skel-row {
+  width: 100%;
+  height: 76px;
+}
+@keyframes h5-skel {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
 .error-banner {
   background: var(--error-soft);
   border: 1px solid var(--error-bd);
@@ -351,7 +405,6 @@
   max-width: 560px;
 }
 
-/* Buttons & Toast */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -410,6 +463,13 @@
 }
 
 @media (max-width: 760px) {
+  .skel-summary,
+  .skel-list {
+    padding: 16px;
+  }
+  .skel-btn {
+    width: 100%;
+  }
   .topbar-in {
     padding: 8px 16px;
     gap: 4px;
@@ -439,7 +499,7 @@
     font-size: 12px;
   }
   .main-container {
-    padding: 8px 16px 48px;
+    padding: 8px 16px 32px;
   }
   .page-title {
     font-size: 22px;
@@ -499,7 +559,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .h5-workspace > * {
+  .h5-workspace > *,
+  .skel-line {
     animation: none;
   }
   .h5-toast-enter-active,

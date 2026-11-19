@@ -185,8 +185,8 @@ export function computeTrendChartModel(
   })
   const maxDay = dayOffsets[dayOffsets.length - 1] ?? 0
 
-  const plotLeft = 58
-  const xMin = plotLeft + (compact ? 26 : 44)
+  const plotLeft = 64
+  const xMin = plotLeft + (compact ? 28 : 44)
   const xMax = Math.max(xMin + 40, W - (compact ? 28 : 44))
   const plotRight = W - 8
 
@@ -260,9 +260,9 @@ export function computeTrendChartModel(
   const xExtra = xStag.some(Boolean) ? 32 : 0
 
   const plotTop = 34 + topExtra
-  const plotHeight = compact ? 132 : 168
+  const plotHeight = compact ? 120 : 164
   const plotBottom = plotTop + plotHeight
-  const xAxisLabelY = plotBottom + 28
+  const xAxisLabelY = plotBottom + 36
   const height = xAxisLabelY + 26 + xExtra
 
   const toY = (val: number) => plotBottom - ((val - yMin) / (yMax - yMin)) * plotHeight

@@ -25,7 +25,7 @@ let resizeObserver: ResizeObserver | null = null
 
 function updateWidth() {
   if (!wrapRef.value) return
-  const w = Math.floor(wrapRef.value.clientWidth - 8)
+  const w = Math.floor(wrapRef.value.clientWidth - 14)
   if (w > 220) containerWidth.value = w
 }
 
@@ -141,7 +141,7 @@ function hideTip() {
             </text>
           </g>
 
-          <text class="y-dir down" x="4" :y="model.plotBottom + 16">↓ Membesar</text>
+          <text class="y-dir down" x="4" :y="model.plotBottom + 23">↓ Membesar</text>
 
           <g v-for="s in model.series" :key="s.id">
             <polyline
@@ -176,7 +176,7 @@ function hideTip() {
                 stroke-width="3"
               />
               <circle class="pt-ring" :cx="p.x" :cy="p.y" r="10" fill="none" />
-              <circle :cx="p.x" :cy="p.y" r="22" fill="transparent" />
+              <circle :cx="p.x" :cy="p.y" r="24" fill="transparent" />
               <text
                 v-if="!(model.mode === 'mixed_dual' && s.id === 'relative' && p.visitNumber === 1)"
                 class="vl"

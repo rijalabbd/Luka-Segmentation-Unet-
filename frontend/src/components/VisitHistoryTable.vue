@@ -297,7 +297,6 @@ function handleRowSpaceKey(e: KeyboardEvent, visitId: number) {
   color: var(--text-2);
 }
 
-/* Mobile list */
 .visit-list-mobile {
   display: none;
   list-style: none;
@@ -401,7 +400,6 @@ function handleRowSpaceKey(e: KeyboardEvent, visitId: number) {
   background: var(--error-soft);
 }
 
-/* Thumbnails */
 .thumb-box {
   flex: none;
   border-radius: 6px;
@@ -437,7 +435,6 @@ function handleRowSpaceKey(e: KeyboardEvent, visitId: number) {
   height: 22px;
 }
 
-/* Warning icon */
 .warn-icon {
   display: inline-flex;
   align-items: center;
@@ -450,7 +447,6 @@ function handleRowSpaceKey(e: KeyboardEvent, visitId: number) {
   height: 16px;
 }
 
-/* Desktop table */
 .visit-table-desktop {
   margin-top: 12px;
   border-top: 1px solid var(--border);

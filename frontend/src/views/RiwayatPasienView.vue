@@ -28,10 +28,12 @@ const patientId = computed(() => String(route.params.patientId ?? '').trim())
 const serverOnline = ref<boolean | null>(null)
 const healthLabel = ref('Memeriksa server...')
 
+type LoadErrorKind = '' | 'offline' | 'not_found' | 'invalid_id' | 'other'
+
 const patient = ref<PatientSummary | null>(null)
 const finalVisits = ref<VisitRecord[]>([])
 const isLoading = ref(true)
-const loadError = ref('')
+const loadErrorKind = ref<LoadErrorKind>('')
 
 const visitToDelete = ref<VisitRecord | null>(null)
 const showDeletePatientModal = ref(false)
@@ -145,13 +147,13 @@ async function handleConfirmDeletePatient() {
 
 async function loadPageData() {
   if (!patientId.value) {
-    loadError.value = 'Kode pasien tidak valid.'
+    loadErrorKind.value = 'invalid_id'
     isLoading.value = false
     return
   }
 
   isLoading.value = true
-  loadError.value = ''
+  loadErrorKind.value = ''
 
   checkServerHealth()
     .then((h) => {
@@ -172,7 +174,16 @@ async function loadPageData() {
     finalVisits.value = visits
     document.title = `Riwayat ${p.id} · WoundAI`
   } catch (err) {
-    loadError.value = err instanceof ApiError ? err.message : 'Terjadi kesalahan saat memuat riwayat.'
+    if (err instanceof ApiError && err.status === 404) {
+      loadErrorKind.value = 'not_found'
+    } else if (
+      err instanceof ApiError &&
+      (err.status === 0 || err.status === 502 || err.status === 503 || err.status === 504)
+    ) {
+      loadErrorKind.value = 'offline'
+    } else {
+      loadErrorKind.value = 'other'
+    }
   } finally {
     isLoading.value = false
   }
@@ -223,16 +234,51 @@ watch(() => route.params.patientId, () => loadPageData())
 
       <h1 class="page-title">Riwayat Pasien</h1>
 
-      <div v-if="loadError" id="load-error-banner" class="error-banner" role="alert">
-        <div>
-          <strong>Gagal memuat riwayat</strong>
-          <p>{{ loadError }}</p>
-        </div>
-        <button class="btn btn-primary" type="button" @click="loadPageData">Coba lagi</button>
+      <div v-if="loadErrorKind" id="load-error-banner" class="error-banner" role="alert">
+        <template v-if="loadErrorKind === 'not_found'">
+          <div>
+            <strong>Pasien tidak ditemukan.</strong>
+          </div>
+          <RouterLink class="btn btn-primary" to="/pemeriksaan">Kembali ke daftar pasien</RouterLink>
+        </template>
+        <template v-else-if="loadErrorKind === 'invalid_id'">
+          <div>
+            <strong>Kode pasien tidak valid.</strong>
+          </div>
+          <RouterLink class="btn btn-primary" to="/pemeriksaan">Kembali ke daftar pasien</RouterLink>
+        </template>
+        <template v-else-if="loadErrorKind === 'offline'">
+          <div>
+            <strong>Riwayat belum bisa dimuat</strong>
+            <p>Tidak bisa terhubung ke server.</p>
+          </div>
+          <button class="btn btn-primary" type="button" @click="loadPageData">Coba lagi</button>
+        </template>
+        <template v-else>
+          <div>
+            <strong>Riwayat belum bisa dimuat</strong>
+            <p>Terjadi kesalahan saat memuat riwayat. Coba lagi.</p>
+          </div>
+          <button class="btn btn-primary" type="button" @click="loadPageData">Coba lagi</button>
+        </template>
       </div>
 
-      <div v-else-if="isLoading" class="card summary-card" role="status">
-        Memuat riwayat...
+      <div v-else-if="isLoading" id="loadingSkeleton" class="h5-skeleton" role="status">
+        <span class="sr">Memuat riwayat...</span>
+        <div class="card skel-summary" aria-hidden="true">
+          <div class="skel-line skel-title"></div>
+          <div class="skel-line skel-sub"></div>
+          <div class="skel-line skel-badge"></div>
+          <div class="skel-line skel-verdict"></div>
+          <div class="skel-line skel-bar"></div>
+          <div class="skel-line skel-bar"></div>
+          <div class="skel-line skel-btn"></div>
+        </div>
+        <div class="card skel-list" aria-hidden="true">
+          <div class="skel-line skel-list-head"></div>
+          <div class="skel-line skel-row"></div>
+          <div class="skel-line skel-row"></div>
+        </div>
       </div>
 
       <div v-else-if="patient" class="h5-workspace">

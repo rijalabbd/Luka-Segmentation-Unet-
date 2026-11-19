@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import type { PatientSummary, VisitRecord } from '@/types/patient'
-import { formatDateID, formatDecimalID } from '@/utils/formatters'
+import { formatDateID } from '@/utils/formatters'
 
 interface Props {
   patient: PatientSummary
@@ -36,37 +36,28 @@ const isRmMatch = computed(
 const confirmHint = computed(() => {
   const trimmed = confirmRmText.value.trim()
   if (!trimmed) {
-    return 'Tombol hapus aktif setelah nomor rekam medis diketik dengan benar.'
+    return 'Tombol aktif setelah kode diketik dengan benar.'
   }
   if (isRmMatch.value) {
-    return 'Nomor RM sesuai. Tombol hapus kini aktif.'
+    return 'Kode sesuai. Tombol hapus kini aktif.'
   }
-  return `Nomor RM belum sesuai. Ketik ${props.patient.id} persis seperti tertera.`
+  return `Kode belum sesuai. Ketik ${props.patient.id} persis seperti tertera.`
 })
 
-const visitDescription = computed(() => {
-  const v = props.visitToDelete
-  if (!v) return ''
-  const vNum = v.visit_index ?? props.visitCount
-  const area =
-    v.measure_mode === 'calibrated' && v.area_cm2 !== null
-      ? `${formatDecimalID(v.area_cm2)} cm²`
-      : `${formatDecimalID(v.area_pct)}%`
-  const nameLabel = props.patient.nama
-    ? `${props.patient.nama} (${props.patient.id})`
-    : props.patient.id
-  return (
-    `Anda akan menghapus data Kunjungan ke-${vNum} (${formatDateID(v.visit_date)}) untuk pasien ` +
-    `${nameLabel}. Data luas luka ${area} dan hasil segmentasinya akan dihapus permanen dari rekam aktif.`
-  )
-})
+const visitNum = computed(() =>
+  props.visitToDelete ? props.visitToDelete.visit_index ?? props.visitCount : 0,
+)
 
-const lifoNote = computed(() => {
+const visitDateText = computed(() =>
+  props.visitToDelete ? formatDateID(props.visitToDelete.visit_date) : '',
+)
+
+const prevVisitNote = computed(() => {
   if (props.previousVisit) {
     const prevNum = props.previousVisit.visit_index ?? Math.max(1, props.visitCount - 1)
-    return `Sesuai aturan LIFO, rekam Kunjungan ke-${prevNum} akan kembali menjadi data aktif terkini.`
+    return `Setelah dihapus, Kunjungan ke-${prevNum} menjadi kunjungan terakhir.`
   }
-  return 'Sesuai aturan LIFO, penghapusan baseline (Kunjungan ke-1) akan mengosongkan riwayat kunjungan pasien ini.'
+  return 'Ini kunjungan pertama. Setelah dihapus, pasien ini belum punya kunjungan.'
 })
 
 function handleDialogKeydown(e: KeyboardEvent, container: HTMLDivElement | null) {
@@ -129,9 +120,18 @@ watch(
         aria-labelledby="mv-t"
         aria-describedby="mv-d"
       >
-        <h2 id="mv-t">Hapus Data Kunjungan Terakhir?</h2>
-        <p id="mv-d">{{ visitDescription }}</p>
-        <p id="mv-log" class="log-note">{{ lifoNote }}</p>
+        <h2 id="mv-t">Hapus Kunjungan Terakhir?</h2>
+        <p id="mv-d">
+          Kunjungan ke-{{ visitNum }} ({{ visitDateText }}) milik
+          <template v-if="patient.nama">
+            {{ patient.nama }} (<span class="rm-nowrap">{{ patient.id }}</span>)
+          </template>
+          <template v-else>
+            pasien <span class="rm-nowrap">{{ patient.id }}</span>
+          </template>
+          akan dihapus permanen, beserta foto dan hasil pengukurannya.
+        </p>
+        <p id="mv-log" class="log-note">{{ prevVisitNote }}</p>
         <p v-if="visitError" id="visitDeleteErr" class="err" role="alert">{{ visitError }}</p>
         <div class="btns">
           <button
@@ -173,19 +173,24 @@ watch(
         aria-labelledby="mp-t"
         aria-describedby="mp-d"
       >
-        <h2 id="mp-t">Hapus Seluruh Rekam Pasien {{ patient.id }}?</h2>
+        <h2 id="mp-t">
+          Hapus Seluruh Data Pasien <span class="rm-nowrap">{{ patient.id }}</span>?
+        </h2>
         <p id="mp-d">
-          Tindakan ini akan menghapus identitas {{ patient.nama || patient.id }} ({{ patient.id }})
-          beserta seluruh {{ visitCount }} riwayat kunjungan, citra luka, hasil segmentasi masker,
-          dan analisis longitudinal secara permanen.
+          Data
+          <template v-if="patient.nama">
+            {{ patient.nama }} (<span class="rm-nowrap">{{ patient.id }}</span>)
+          </template>
+          <template v-else>
+            pasien <span class="rm-nowrap">{{ patient.id }}</span>
+          </template>
+          beserta {{ visitCount }} kunjungan, semua foto luka, dan hasil pengukurannya akan dihapus permanen.
         </p>
-        <p class="warn-box">
-          Tindakan ini permanen dan tidak dapat dibatalkan setelah dikonfirmasi.
-        </p>
+        <p class="warn-box">Tidak bisa dibatalkan.</p>
 
         <div class="field">
           <label for="confirmRM">
-            Ketik <b class="mono">{{ patient.id }}</b> untuk mengonfirmasi
+            Ketik <b class="mono rm-nowrap">{{ patient.id }}</b> untuk melanjutkan
           </label>
           <input
             id="confirmRM"
@@ -233,70 +238,191 @@ watch(
 
 <style scoped>
 .modal-back {
-  position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
-  display: grid; place-items: center; padding: 16px; z-index: 50; overflow: auto;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 50;
+  overflow: auto;
 }
 .modal {
-  background: #fff; border-radius: 10px; max-width: 480px; width: 100%;
-  padding: 24px 24px 20px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+  background: #fff;
+  border-radius: 10px;
+  width: min(calc(100vw - 32px), 480px);
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 22px 20px 18px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
 }
-.modal h2 { margin: 0 0 8px; font-size: 18px; color: var(--navy); }
-.modal p { margin: 0; font-size: 14px; color: var(--text-2); line-height: 1.6; }
+.modal h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  color: var(--navy);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.modal p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-2);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.rm-nowrap {
+  white-space: nowrap;
+}
 .log-note {
-  margin-top: 14px !important; padding: 10px 12px; font-size: 13px !important;
-  background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+  margin-top: 12px !important;
+  padding: 10px 12px;
+  font-size: 13px !important;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
 }
 .warn-box {
-  margin-top: 14px !important; padding: 12px 14px; font-size: 13px !important;
-  background: var(--error-bg); border: 1px solid #fca5a5; border-radius: 8px; color: var(--text) !important;
+  margin-top: 12px !important;
+  padding: 10px 12px;
+  font-size: 13px !important;
+  font-weight: 600;
+  background: var(--error-bg);
+  border: 1px solid #fca5a5;
+  border-radius: 8px;
+  color: var(--error) !important;
 }
-.field { margin-top: 16px; }
-.field label { display: block; font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
-.mono { font-family: var(--mono); letter-spacing: 0.02em; }
+.field {
+  margin-top: 14px;
+}
+.field label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.mono {
+  font-family: var(--mono);
+  letter-spacing: 0.02em;
+}
 .control {
-  width: 100%; height: 44px; padding: 0 12px; font: inherit; font-size: 14px;
-  color: var(--text); background: #fff; border: 1px solid var(--border-strong); border-radius: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  box-sizing: border-box;
 }
-.control:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 2px var(--navy); }
-.control[aria-invalid='true'] { border-color: var(--error); }
-.hint { margin: 6px 0 0 !important; font-size: 13px !important; color: var(--text-2) !important; }
-.err { margin: 10px 0 0 !important; font-size: 13px !important; color: var(--error) !important; font-weight: 600; }
-.btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap; }
+.control:focus {
+  outline: none;
+  border-color: var(--navy);
+  box-shadow: 0 0 0 2px var(--navy);
+}
+.control[aria-invalid='true'] {
+  border-color: var(--error);
+}
+.hint {
+  margin: 6px 0 0 !important;
+  font-size: 13px !important;
+  color: var(--text-2) !important;
+}
+.err {
+  margin: 10px 0 0 !important;
+  font-size: 13px !important;
+  color: var(--error) !important;
+  font-weight: 600;
+}
+.btns {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
-  padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; border-radius: 6px;
-  border: 1px solid transparent; cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 18px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  cursor: pointer;
   transition: background-color 150ms, border-color 150ms, transform 100ms cubic-bezier(0.2, 0, 0, 1);
 }
-.btn:active:not(:disabled) { transform: scale(0.98); }
-.btn-secondary { background: var(--surface); color: var(--navy); border-color: var(--border-strong); }
-.btn-secondary:hover:not(:disabled) { border-color: var(--navy); background: var(--bg); }
-.btn-danger { background: var(--error); color: #fff; }
-.btn-danger:hover:not(:disabled) { background: #991b1b; }
-.btn-danger:disabled, .btn-secondary:disabled {
-  background: #e2e8f0; color: #475569; border-color: #cbd5e1; cursor: not-allowed;
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
-.modal-fade-enter-active { transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1); }
-.modal-fade-leave-active { transition: opacity 140ms cubic-bezier(0.4, 0, 1, 1); }
+.btn-secondary {
+  background: var(--surface);
+  color: var(--navy);
+  border-color: var(--border-strong);
+}
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--navy);
+  background: var(--bg);
+}
+.btn-danger {
+  background: var(--error);
+  color: #fff;
+}
+.btn-danger:hover:not(:disabled) {
+  background: #991b1b;
+}
+.btn-danger:disabled,
+.btn-secondary:disabled {
+  background: #e2e8f0;
+  color: #475569;
+  border-color: #cbd5e1;
+  cursor: not-allowed;
+}
+.modal-fade-enter-active {
+  transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.modal-fade-leave-active {
+  transition: opacity 140ms cubic-bezier(0.4, 0, 1, 1);
+}
 .modal-fade-enter-from,
-.modal-fade-leave-to { opacity: 0; }
+.modal-fade-leave-to {
+  opacity: 0;
+}
 .modal-fade-enter-active .modal {
   transition: transform 220ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 .modal-fade-leave-active .modal {
   transition: transform 140ms cubic-bezier(0.4, 0, 1, 1), opacity 140ms cubic-bezier(0.4, 0, 1, 1);
 }
-.modal-fade-enter-from .modal { transform: scale(0.95) translateY(8px); opacity: 0; }
-.modal-fade-leave-to .modal { transform: scale(0.97); opacity: 0; }
-@media (max-width: 767px) {
-  .btns { flex-direction: column-reverse; }
-  .btns .btn { width: 100%; }
+.modal-fade-enter-from .modal {
+  transform: scale(0.95) translateY(8px);
+  opacity: 0;
+}
+.modal-fade-leave-to .modal {
+  transform: scale(0.97);
+  opacity: 0;
+}
+@media (max-width: 760px) {
+  .btns {
+    flex-direction: column-reverse;
+  }
+  .btns .btn {
+    width: 100%;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .modal-fade-enter-active,
   .modal-fade-leave-active,
   .modal-fade-enter-active .modal,
   .modal-fade-leave-active .modal,
-  .btn { transition: none; }
+  .btn {
+    transition: none;
+  }
 }
 </style>
