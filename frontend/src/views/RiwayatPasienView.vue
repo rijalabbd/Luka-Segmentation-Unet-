@@ -9,13 +9,17 @@ import {
   fetchPatient,
   fetchPatientVisits,
 } from '@/api/patients'
+import AreaComparisonBars from '@/components/AreaComparisonBars.vue'
+import MeasurementDetailsSection from '@/components/MeasurementDetailsSection.vue'
 import PatientDangerModals from '@/components/PatientDangerModals.vue'
+import TrendBadge from '@/components/TrendBadge.vue'
 import TrendChart from '@/components/TrendChart.vue'
 import VisitHistoryTable from '@/components/VisitHistoryTable.vue'
 import type { PatientSummary, VisitRecord } from '@/types/patient'
-import { formatDateID, formatDecimalID, formatSignedDecimalID } from '@/utils/formatters'
+import { formatDateID } from '@/utils/formatters'
+import { buildH5Verdict } from '@/utils/h5Summary'
 import { sortVisitsChronologically } from '@/utils/trendChart'
-import { getTrendCssClass } from '@/utils/visitWarnings'
+import { buildActiveWarnings } from '@/utils/visitWarnings'
 
 const route = useRoute()
 const router = useRouter()
@@ -42,7 +46,6 @@ const toastMessage = ref('')
 let toastTimer: ReturnType<typeof setTimeout> | undefined
 
 const sortedVisits = computed(() => sortVisitsChronologically(finalVisits.value))
-const baselineVisit = computed<VisitRecord | null>(() => sortedVisits.value[0] ?? null)
 const latestVisit = computed<VisitRecord | null>(() =>
   sortedVisits.value.length > 0 ? sortedVisits.value[sortedVisits.value.length - 1] ?? null : null,
 )
@@ -50,37 +53,22 @@ const previousBeforeLatest = computed<VisitRecord | null>(() =>
   sortedVisits.value.length >= 2 ? sortedVisits.value[sortedVisits.value.length - 2] ?? null : null,
 )
 
-const patientAttrs = computed(() => {
+const patientProfileLine = computed(() => {
   const p = patient.value
-  if (!p) return []
-  const out: string[] = []
-  if (p.umur !== null && p.umur !== undefined) out.push(`${p.umur} tahun`)
-  if (p.jk) out.push(p.jk)
-  return out
+  if (!p) return ''
+  const parts: string[] = []
+  if (p.umur !== null && p.umur !== undefined) parts.push(`${p.umur} tahun`)
+  if (p.jk) parts.push(p.jk)
+  if (p.lokasi) parts.push(p.lokasi)
+  return parts.join(' · ')
 })
 
-function formatVisitArea(v: VisitRecord | null): string {
-  if (!v) return '–'
-  if (v.measure_mode === 'calibrated' && v.area_cm2 !== null) {
-    return `${formatDecimalID(v.area_cm2)} cm²`
-  }
-  return `${formatDecimalID(v.area_pct)}%`
-}
+const verdict = computed(() => buildH5Verdict(sortedVisits.value, patient.value))
 
-const pacBadgeClass = computed(() => {
-  if (!latestVisit.value) return ''
-  const cls = getTrendCssClass(latestVisit.value.trend_status)
-  if (cls === 'up') return 'neg'
-  if (cls === 'flat') return 'flat'
-  return ''
-})
-
-const pacSummaryDelta = computed(() => {
+const latestWarnings = computed(() => {
   const v = latestVisit.value
-  if (!v || v.delta_area === null || v.delta_area === undefined) return ''
-  const unit = v.pac_basis === 'calibrated' ? 'cm²' : 'pp'
-  const basisLabel = v.pac_basis === 'calibrated' ? 'Basis cm²' : 'Basis Relatif %'
-  return `${basisLabel} · ΔA ${formatSignedDecimalID(v.delta_area, 2)} ${unit} vs A₀`
+  if (!v) return []
+  return buildActiveWarnings(v.warnings, v.pac_basis)
 })
 
 function showToast(msg: string) {
@@ -124,12 +112,14 @@ async function handleConfirmDeleteVisit() {
     visitToDelete.value = null
     await loadPageData()
     const msg = prev
-      ? `Kunjungan ke-${deletedNum} dihapus. Kunjungan ke-${prev.visit_index ?? deletedNum - 1} kini menjadi data terkini.`
-      : `Kunjungan ke-${deletedNum} (baseline) dihapus. Riwayat kunjungan pasien kini kosong.`
+      ? `Kunjungan ke-${deletedNum} dihapus. Kunjungan ke-${prev.visit_index ?? deletedNum - 1} kini menjadi kunjungan terakhir.`
+      : 'Kunjungan pertama dihapus. Pasien ini belum punya kunjungan.'
     showToast(msg)
   } catch (err) {
     deleteVisitError.value =
-      err instanceof ApiError ? err.message : 'Gagal menghapus kunjungan terakhir.'
+      err instanceof ApiError && err.status !== 0
+        ? 'Gagal menghapus kunjungan terakhir.'
+        : 'Tidak bisa terhubung ke server.'
   } finally {
     isDeletingVisit.value = false
   }
@@ -145,7 +135,9 @@ async function handleConfirmDeletePatient() {
     await router.push('/pemeriksaan')
   } catch (err) {
     deletePatientError.value =
-      err instanceof ApiError ? err.message : 'Gagal menghapus data pasien.'
+      err instanceof ApiError && err.status !== 0
+        ? 'Gagal menghapus data pasien.'
+        : 'Tidak bisa terhubung ke server.'
   } finally {
     isDeletingPatient.value = false
   }
@@ -180,7 +172,7 @@ async function loadPageData() {
     finalVisits.value = visits
     document.title = `Riwayat ${p.id} · WoundAI`
   } catch (err) {
-    loadError.value = err instanceof ApiError ? err.message : 'Gagal memuat riwayat pasien.'
+    loadError.value = err instanceof ApiError ? err.message : 'Terjadi kesalahan saat memuat riwayat.'
   } finally {
     isLoading.value = false
   }
@@ -204,122 +196,93 @@ watch(() => route.params.patientId, () => loadPageData())
             <span class="brand-sub">Pemantauan Ulkus Kusta</span>
           </span>
         </RouterLink>
+
         <div class="topright">
-          <div class="sys" role="status">
-            <span class="dot" :class="{ offline: serverOnline === false }" aria-hidden="true"></span>
-            <span>{{ healthLabel }}</span>
-          </div>
           <nav class="topnav" aria-label="Navigasi utama">
             <RouterLink to="/">Beranda</RouterLink>
             <RouterLink to="/pemeriksaan" aria-current="page">Pemeriksaan</RouterLink>
           </nav>
+
+          <span
+            class="server-pill"
+            :class="{ online: serverOnline === true, offline: serverOnline === false }"
+            role="status"
+            aria-live="polite"
+          >
+            <span class="dot" aria-hidden="true"></span>
+            <span class="server-text">{{ healthLabel }}</span>
+          </span>
         </div>
       </div>
     </header>
 
     <main id="main-content" class="main-container">
-      <nav class="crumb" aria-label="Breadcrumb">
-        <RouterLink to="/pemeriksaan">Pemeriksaan</RouterLink>
-        <span aria-hidden="true">/</span>
-        <span>{{ patient?.id || patientId }}</span>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">Riwayat</span>
+      <nav class="back-nav" aria-label="Kembali">
+        <RouterLink class="back-link" to="/pemeriksaan">← Daftar pasien</RouterLink>
       </nav>
 
-      <div class="head">
-        <div>
-          <h1>Riwayat Pasien</h1>
-          <p>Pantau lintasan perubahan luas luka dan detail pengukuran antarkunjungan.</p>
-        </div>
-        <RouterLink
-          id="btnNewVisit"
-          class="btn btn-primary"
-          :to="`/pemeriksaan/${encodeURIComponent(patientId)}/unggah`"
-        >
-          Tambah Kunjungan
-        </RouterLink>
-      </div>
+      <h1 class="page-title">Riwayat Pasien</h1>
 
       <div v-if="loadError" id="load-error-banner" class="error-banner" role="alert">
         <div>
-          <strong>Gagal memuat riwayat pasien</strong>
+          <strong>Gagal memuat riwayat</strong>
           <p>{{ loadError }}</p>
         </div>
         <button class="btn btn-primary" type="button" @click="loadPageData">Coba lagi</button>
       </div>
 
-      <div v-else-if="isLoading" class="card overview" role="status">
-        Memuat riwayat pemeriksaan pasien...
+      <div v-else-if="isLoading" class="card summary-card" role="status">
+        Memuat riwayat...
       </div>
 
       <div v-else-if="patient" class="h5-workspace">
-        <section id="overview" class="card overview" aria-labelledby="ov-name" style="--stagger: 0">
-          <div class="ov-top">
-            <div>
-              <div class="name-row">
-                <h2 id="ov-name" class="name">{{ patient.nama || 'Pasien Tanpa Inisial' }}</h2>
-                <span class="rm">{{ patient.id }}</span>
-              </div>
-              <div v-if="patientAttrs.length" class="demog">{{ patientAttrs.join(' · ') }}</div>
-              <div v-if="patient.lokasi" class="dx">
-                Lokasi ulkus: <b>{{ patient.lokasi }}</b>
-              </div>
-            </div>
-
-            <dl class="ov-meta">
-              <div>
-                <dt>Riwayat</dt>
-                <dd><b>{{ sortedVisits.length }} kunjungan</b> tersimpan</dd>
-              </div>
-              <div>
-                <dt>Kunjungan terakhir</dt>
-                <dd>
-                  <b>{{ latestVisit ? formatDateID(latestVisit.visit_date) : 'Belum ada' }}</b>
-                </dd>
-              </div>
-              <div>
-                <dt>Status terkini</dt>
-                <dd><b>{{ patient.trend_status }}</b></dd>
-              </div>
-            </dl>
+        <section id="overview" class="card summary-card" aria-labelledby="ov-name" style="--stagger: 0">
+          <div class="name-row">
+            <h2 id="ov-name" class="name">{{ patient.nama || 'Pasien Tanpa Inisial' }}</h2>
+            <span class="rm">{{ patient.id }}</span>
           </div>
 
-          <div v-if="sortedVisits.length > 0" class="stats">
-            <div class="stat">
-              <div class="s-label">Baseline A₀</div>
-              <div id="statBaselineVal" class="s-val">{{ formatVisitArea(baselineVisit) }}</div>
-              <div class="s-sub">
-                {{ formatDateID(baselineVisit?.visit_date) }}
-                · {{ baselineVisit?.measure_mode === 'calibrated' ? 'Terkalibrasi cm²' : 'Basis Relatif %' }}
-              </div>
-            </div>
+          <p v-if="patientProfileLine" class="profile-line">{{ patientProfileLine }}</p>
 
-            <div class="stat">
-              <div class="s-label">Luas Saat Ini</div>
-              <div id="statLatestVal" class="s-val">{{ formatVisitArea(latestVisit) }}</div>
-              <div class="s-sub">
-                {{ formatDateID(latestVisit?.visit_date) }}
-                · {{ latestVisit?.measure_mode === 'calibrated' ? 'Terkalibrasi cm²' : 'Basis Relatif %' }}
-              </div>
-            </div>
+          <div class="verdict-block">
+            <TrendBadge
+              v-if="verdict.showBadge && verdict.badge"
+              :tone="verdict.badge.tone"
+              :label="verdict.badge.label"
+            />
+            <p class="verdict-text">{{ verdict.sentence }}</p>
+          </div>
 
-            <div class="stat">
-              <div class="s-label">Total Perubahan (PAC)</div>
-              <template v-if="sortedVisits.length === 1">
-                <div class="pac-na">Belum tersedia</div>
-                <div class="s-sub">PAC dihitung mulai kunjungan kedua</div>
-              </template>
-              <template v-else-if="!latestVisit || latestVisit.pac === null">
-                <div class="pac-na">Tidak dapat dihitung</div>
-                <div class="s-sub">Baseline A₀ bernilai 0,00%</div>
-              </template>
-              <template v-else>
-                <div id="statPacVal" class="pac-badge" :class="pacBadgeClass">
-                  {{ formatSignedDecimalID(latestVisit.pac, 1) }}%
-                </div>
-                <div class="s-sub">{{ pacSummaryDelta }}</div>
-              </template>
-            </div>
+          <AreaComparisonBars
+            v-if="verdict.showBars && verdict.barsParams"
+            :awal="verdict.barsParams.awal"
+            :sekarang="verdict.barsParams.sekarang"
+            :unit="verdict.barsParams.unit"
+            :trend-class="verdict.trendClass"
+          />
+
+          <div v-if="latestWarnings.length > 0" class="warnings-list">
+            <p v-for="w in latestWarnings" :key="w.code" class="warning-line">
+              <svg class="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 3 2.5 20h19L12 3Z" />
+                <path d="M12 10v4M12 17h.01" />
+              </svg>
+              <span>{{ w.text }}</span>
+            </p>
+          </div>
+
+          <p v-if="sortedVisits.length > 0 && latestVisit" class="summary-meta">
+            {{ sortedVisits.length }} kunjungan · terakhir {{ formatDateID(latestVisit.visit_date) }}
+          </p>
+
+          <div class="summary-cta">
+            <RouterLink
+              id="btnNewVisit"
+              class="btn btn-primary"
+              :to="`/pemeriksaan/${encodeURIComponent(patientId)}/unggah`"
+            >
+              Tambah Kunjungan
+            </RouterLink>
           </div>
         </section>
 
@@ -332,10 +295,12 @@ watch(() => route.params.patientId, () => loadPageData())
           @request-delete="openDeleteVisitModal"
         />
 
-        <section id="dangerZone" class="danger" aria-labelledby="t-danger" style="--stagger: 3">
+        <MeasurementDetailsSection v-if="sortedVisits.length > 0" :visits="sortedVisits" style="--stagger: 3" />
+
+        <section id="dangerZone" class="danger" aria-labelledby="t-danger" style="--stagger: 4">
           <div>
             <h2 id="t-danger">Zona Bahaya</h2>
-            <p>Tindakan di area ini bersifat permanen dan mempengaruhi seluruh rekam medis pasien.</p>
+            <p>Menghapus pasien ini beserta semua kunjungan dan fotonya. Tidak bisa dibatalkan.</p>
           </div>
           <button
             id="bDelPatient"
