@@ -3,10 +3,10 @@ import test from 'node:test'
 import {
   buildActiveWarnings,
   buildAreaComparisonBars,
+  TREN_LABELS,
   formatPatientTrendBadge,
   formatTrendSummary,
   getTrendCssClass,
-  suggestNextRmCode,
 } from './visitWarnings.ts'
 
 test('formatTrendSummary memetakan status tren ke bahasa awam tanpa tanda +/- pada judul', () => {
@@ -93,20 +93,20 @@ test('buildAreaComparisonBars menghitung skala dengan lantai 5% dan 2,0 cm² ser
   assert.equal(zeroBars[1]?.widthPct, 0)
 })
 
-test('formatPatientTrendBadge memetakan 6 status ke bahasa awam seragam tanpa istilah teknis', () => {
+test('formatPatientTrendBadge memetakan 6 status ke TREN_LABELS bahasa awam tanpa istilah teknis', () => {
   const cases: Array<[string | null | undefined, string]> = [
-    ['menurun', 'Terlihat mengecil'],
-    ['stabil', 'Relatif sama'],
-    ['meningkat', 'Terlihat membesar'],
-    ['tidak_dapat_dihitung', 'Belum ada pembanding'],
-    ['baseline', 'Kunjungan pertama'],
-    ['belum_ada', 'Belum ada kunjungan'],
-    ['Tren Menurun (Mengecil)', 'Terlihat mengecil'],
-    ['Tren Stabil', 'Relatif sama'],
-    ['Tren Meningkat (Membesar)', 'Terlihat membesar'],
-    ['PAC tidak dapat dihitung', 'Belum ada pembanding'],
-    ['Kunjungan awal (baseline)', 'Kunjungan pertama'],
-    [null, 'Belum ada kunjungan'],
+    ['menurun', TREN_LABELS.menurun],
+    ['stabil', TREN_LABELS.stabil],
+    ['meningkat', TREN_LABELS.meningkat],
+    ['tidak_dapat_dihitung', TREN_LABELS.tidak_dapat_dihitung],
+    ['baseline', TREN_LABELS.baseline],
+    ['belum_ada', TREN_LABELS.belum_ada],
+    ['Tren Menurun (Mengecil)', TREN_LABELS.menurun],
+    ['Tren Stabil', TREN_LABELS.stabil],
+    ['Tren Meningkat (Membesar)', TREN_LABELS.meningkat],
+    ['PAC tidak dapat dihitung', TREN_LABELS.tidak_dapat_dihitung],
+    ['Kunjungan awal (baseline)', TREN_LABELS.baseline],
+    [null, TREN_LABELS.belum_ada],
   ]
 
   const banned = /\b(pac|baseline)\b|tren menurun|tren meningkat|tren stabil/i
@@ -115,12 +115,4 @@ test('formatPatientTrendBadge memetakan 6 status ke bahasa awam seragam tanpa is
     assert.equal(out, expected)
     assert.doesNotMatch(out, banned)
   }
-})
-
-test('suggestNextRmCode menyarankan nomor RM berikutnya yang belum terpakai', () => {
-  assert.equal(suggestNextRmCode([]), 'RM-0001')
-  assert.equal(suggestNextRmCode(['RM-0010', 'RM-0024', 'RM-0099']), 'RM-0025')
-  assert.equal(suggestNextRmCode(['RM-0024', 'RM-0025', 'RM-0099']), 'RM-0026')
-  assert.equal(suggestNextRmCode(['rm-0089', 'RM-0090']), 'RM-0091')
-  assert.equal(suggestNextRmCode(['RM-0098', 'RM-0099']), 'RM-0100')
 })

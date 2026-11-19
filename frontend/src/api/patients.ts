@@ -81,6 +81,27 @@ export async function createPatient(payload: PatientCreatePayload): Promise<Pati
   return (await res.json()) as PatientSummary
 }
 
+export async function fetchNextRmCode(): Promise<string> {
+  let res: Response
+  try {
+    res = await fetch(`${API_BASE}/patients/next-rm`, {
+      headers: { Accept: 'application/json' },
+    })
+  } catch {
+    throw new ApiError(
+      0,
+      'Tidak dapat menghubungi server backend lokal (/api/v1/patients/next-rm).',
+    )
+  }
+
+  if (!res.ok) {
+    throw new ApiError(res.status, await readErrorDetail(res, 'Gagal mengambil usulan nomor RM.'))
+  }
+
+  const data = (await res.json()) as { next_rm: string }
+  return data.next_rm
+}
+
 export function resolveStorageUrl(relPath: string | null | undefined): string {
   if (!relPath) return ''
   const clean = relPath.replace(/^\/+/, '')

@@ -1,9 +1,15 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import { ApiError, checkServerHealth, createPatient, fetchPatients } from '@/api/patients'
+import {
+  ApiError,
+  checkServerHealth,
+  createPatient,
+  fetchNextRmCode,
+  fetchPatients,
+} from '@/api/patients'
+import { formatPatientTrendBadge } from '@/lib/trenLabels'
 import type { PatientSummary, PatientTrendBadge } from '@/types/patient'
-import { formatPatientTrendBadge, suggestNextRmCode } from '@/utils/visitWarnings'
 
 const router = useRouter()
 
@@ -90,9 +96,20 @@ function badgeText(p: PatientSummary): string {
   return formatPatientTrendBadge(p.status)
 }
 
-function applySuggestedRmIfUntouched() {
-  if (rmTouched.value || rm.value.trim()) return
-  rm.value = suggestNextRmCode(patients.value.map((p) => p.id))
+let draftTimer: ReturnType<typeof setTimeout> | null = null
+let draftClearedOnSubmit = false
+
+async function loadNextRmIfNeeded(force = false): Promise<string | null> {
+  if (!force && (rmTouched.value || rm.value.trim())) return null
+  try {
+    const suggested = await fetchNextRmCode()
+    if (force || (!rmTouched.value && !rm.value.trim())) {
+      rm.value = suggested
+    }
+    return suggested
+  } catch {
+    return null
+  }
 }
 
 function restoreDraft() {
@@ -107,7 +124,6 @@ function restoreDraft() {
       usia: string | number
       jk: string
       lokasi: string
-      consent: boolean
     }>
     if (data.activeTab === 'lama' || data.activeTab === 'baru') {
       activeTab.value = data.activeTab
@@ -120,13 +136,18 @@ function restoreDraft() {
     }
     if (typeof data.jk === 'string') jk.value = data.jk
     if (typeof data.lokasi === 'string') lokasi.value = data.lokasi
-    if (typeof data.consent === 'boolean') consent.value = data.consent
+    // Persetujuan sengaja tidak dipulihkan agar wajib dicentang ulang tiap kunjungan.
+    consent.value = false
   } catch {
     // Abaikan draf sessionStorage yang tidak valid
   }
 }
 
 function saveDraft() {
+  if (draftTimer) {
+    clearTimeout(draftTimer)
+    draftTimer = null
+  }
   try {
     sessionStorage.setItem(
       SESSION_KEY,
@@ -138,7 +159,6 @@ function saveDraft() {
         usia: usia.value,
         jk: jk.value,
         lokasi: lokasi.value,
-        consent: consent.value,
       }),
     )
   } catch {
@@ -146,7 +166,18 @@ function saveDraft() {
   }
 }
 
+function scheduleSaveDraft() {
+  if (draftClearedOnSubmit) return
+  if (draftTimer) clearTimeout(draftTimer)
+  draftTimer = setTimeout(saveDraft, 180)
+}
+
 function clearDraft() {
+  draftClearedOnSubmit = true
+  if (draftTimer) {
+    clearTimeout(draftTimer)
+    draftTimer = null
+  }
   try {
     sessionStorage.removeItem(SESSION_KEY)
   } catch {
@@ -155,7 +186,7 @@ function clearDraft() {
 }
 
 restoreDraft()
-watch([activeTab, rm, rmTouched, nama, usia, jk, lokasi, consent], saveDraft)
+watch([activeTab, rm, rmTouched, nama, usia, jk, lokasi], scheduleSaveDraft)
 
 function patientAttrs(p: PatientSummary): string[] {
   const items: string[] = []
@@ -210,15 +241,15 @@ function handleSearchKeydown(e: KeyboardEvent) {
 
 async function selectTab(tab: 'lama' | 'baru', focusBtn = false) {
   activeTab.value = tab
-  if (tab === 'baru') {
-    applySuggestedRmIfUntouched()
-  }
   panelAnimKey.value++
   await nextTick()
   updateIndicator()
   if (focusBtn) {
     if (tab === 'lama') tabLamaBtn.value?.focus()
     else tabBaruBtn.value?.focus()
+  }
+  if (tab === 'baru') {
+    await loadNextRmIfNeeded()
   }
 }
 
@@ -315,7 +346,7 @@ async function loadData() {
   try {
     patients.value = await fetchPatients()
     if (activeTab.value === 'baru') {
-      applySuggestedRmIfUntouched()
+      await loadNextRmIfNeeded()
     }
   } catch (err) {
     patients.value = []
@@ -365,7 +396,14 @@ async function handleSubmit() {
     await router.push(patientUploadUrl(created.id))
   } catch (err) {
     if (err instanceof ApiError && err.status === 409) {
-      rmErr.value = err.message
+      const freshRm = await loadNextRmIfNeeded(true)
+      if (freshRm && freshRm.toUpperCase() !== normalizedId) {
+        rmTouched.value = false
+        rmErr.value = `Nomor RM ${normalizedId} sudah terdaftar. Nomor baru ${freshRm} telah diisi; silakan simpan atau ubah.`
+      } else {
+        rmErr.value = err.message
+      }
+      await nextTick()
       rmInput.value?.focus()
       return
     }
@@ -401,6 +439,9 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', updateIndicator)
+  if (draftTimer !== null && !draftClearedOnSubmit) {
+    saveDraft()
+  }
 })
 </script>
 
@@ -640,7 +681,8 @@ onBeforeUnmount(() => {
                 :aria-label="`Pilih pasien ${p.id}${p.nama ? ', ' + p.nama : ''}, ${p.n} kunjungan, ${badgeText(p)}`"
                 @keydown="handleCardSpaceKey($event, p.id)"
               >
-                Pilih Pasien <span class="arrow" aria-hidden="true">→</span>
+                <span class="primary-label">Pilih Pasien</span>
+                <span class="arrow" aria-hidden="true">→</span>
               </RouterLink>
             </div>
           </li>
@@ -678,11 +720,6 @@ onBeforeUnmount(() => {
         </div>
 
         <form id="form" novalidate @submit.prevent="handleSubmit">
-          <p class="form-required-note">
-            Nomor RM dan persetujuan wajib diisi (<span class="req" aria-hidden="true">*</span>).
-            Data lainnya opsional.
-          </p>
-
           <div class="field">
             <label for="rm">
               Nomor Rekam Medis <span class="req" aria-hidden="true">*</span>
@@ -703,10 +740,13 @@ onBeforeUnmount(() => {
               @blur="validRM"
               @input="onRmInput"
             />
-            <p id="rm-hint" class="hint">
-              Otomatis disarankan nomor berikutnya, dapat diubah sesuai kartu pasien.
-            </p>
+            <p id="rm-hint" class="hint">Dibuat otomatis, bisa diubah</p>
             <p id="rm-err" class="err" :hidden="!rmErr">{{ rmErr }}</p>
+          </div>
+
+          <div class="opt-section-head">
+            <h2>Data tambahan</h2>
+            <p class="opt">(opsional) Boleh dikosongkan bila belum ada.</p>
           </div>
 
           <div class="field">
@@ -721,9 +761,7 @@ onBeforeUnmount(() => {
               autocomplete="off"
               aria-describedby="nama-hint"
             />
-            <p id="nama-hint" class="hint">
-              Cukup inisial, boleh dikosongkan untuk menjaga privasi pasien.
-            </p>
+            <p id="nama-hint" class="hint">Cukup inisial demi privasi pasien.</p>
           </div>
 
           <div class="row">
@@ -787,7 +825,7 @@ onBeforeUnmount(() => {
                 @change="onConsentChange"
               />
               <span>
-                Pasien sudah setuju fotonya didokumentasikan.
+                Pasien sudah setuju fotonya didokumentasikan
                 <span class="req" aria-hidden="true">*</span>
                 <span class="sr">(wajib)</span>
               </span>
@@ -1517,10 +1555,26 @@ form {
   padding: 24px;
 }
 
-.form-required-note {
-  margin-bottom: 16px;
-  font-size: 13px;
-  color: var(--text-muted);
+.opt-section-head {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+
+.opt-section-head h2 {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--navy);
+  line-height: 1.3;
+}
+
+.opt-section-head .opt {
+  margin-top: 2px;
+}
+
+.opt-section-head + .field {
+  margin-top: 0;
 }
 
 .field + .field {
@@ -1715,35 +1769,34 @@ select.control:focus-visible,
     font-size: 12px;
   }
   .main-container {
-    padding: 12px 16px 40px;
+    padding: 10px 16px 36px;
   }
   .page-head h1 {
     font-size: 22px;
   }
   .tabs {
-    margin-top: 8px;
+    margin-top: 6px;
     gap: 24px;
   }
   .panel {
-    padding-top: 12px;
+    padding-top: 10px;
   }
   .count {
-    margin: 8px 0;
+    margin: 6px 0;
   }
   .list {
-    gap: 10px;
+    gap: 8px;
   }
   .card {
     min-height: 0;
-    padding: 10px 14px;
+    padding: 8px 12px;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       'rm badge'
       'attrs attrs'
-      'history history'
-      'action action';
+      'history action';
     column-gap: 8px;
-    row-gap: 3px;
+    row-gap: 2px;
     align-items: center;
   }
   .card-main {
@@ -1752,10 +1805,10 @@ select.control:focus-visible,
   .rm-line {
     grid-area: rm;
     min-width: 0;
-    gap: 2px 8px;
+    gap: 2px 6px;
   }
   .rm {
-    font-size: 16px;
+    font-size: 15.5px;
     line-height: 1.25;
   }
   .nama {
@@ -1769,7 +1822,7 @@ select.control:focus-visible,
     align-self: center;
   }
   .badge {
-    padding: 3px 8px;
+    padding: 2px 8px;
     font-size: 11.5px;
   }
   .attrs,
@@ -1777,30 +1830,33 @@ select.control:focus-visible,
     grid-area: attrs;
     margin-top: 1px;
     font-size: 13px;
-    line-height: 1.35;
+    line-height: 1.3;
   }
   .history,
   .skel-history {
     grid-area: history;
     margin-top: 0;
     font-size: 12.5px;
-    line-height: 1.35;
+    line-height: 1.3;
+    min-width: 0;
   }
   .card-actions,
   .skel-btn {
     grid-area: action;
-    width: 100%;
-    justify-self: stretch;
+    justify-self: end;
+    align-self: center;
   }
   .card-actions {
-    justify-content: space-between;
+    width: auto;
+    justify-content: flex-end;
     flex-wrap: nowrap;
-    gap: 8px;
-    margin-top: 4px;
+    gap: 2px;
+    margin-top: 0;
   }
   .card-history-btn {
+    min-width: 44px;
     min-height: 44px;
-    padding: 0 10px;
+    padding: 0 6px;
     border: 0;
     background: transparent;
     color: var(--teal);
@@ -1813,21 +1869,53 @@ select.control:focus-visible,
   }
   .card-primary-btn {
     width: auto;
-    margin-left: auto;
+    min-width: 44px;
     min-height: 44px;
-    padding: 0 14px;
-    font-size: 13.5px;
+    padding: 0;
+    background: transparent;
+    color: var(--navy);
+    font-size: 16px;
+  }
+  .card:hover .card-primary-btn {
+    background: transparent;
+    color: var(--teal);
+  }
+  .card-primary-btn .primary-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .opt-section-head {
+    margin-top: 12px;
+    padding-top: 10px;
+    margin-bottom: 8px;
+  }
+  .field + .field,
+  .field-lokasi,
+  .row {
+    margin-top: 10px;
   }
   .row {
-    grid-template-columns: 1fr;
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 10px;
   }
   .row .field + .field {
     margin-top: 0;
   }
   form {
-    padding: 18px 16px;
+    padding: 14px;
+  }
+  .consent {
+    margin-top: 12px;
+    padding: 10px 12px;
   }
   .form-actions {
+    margin-top: 12px;
+    padding-top: 12px;
+    gap: 8px;
     flex-direction: column;
     align-items: stretch;
   }
