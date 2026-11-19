@@ -247,7 +247,28 @@ test('data lama / seed relatif dengan pac_rel=null dan pac_basis=null tetap mema
 
   const model = computeTrendChartModel(visits, 720)
   assert.equal(model.mode, 'single_relative')
+  assert.equal(model.canPlot, true)
   assert.equal(model.series[0]?.points.length, 3)
   assert.equal(model.series[0]?.points[1]?.pac, 25.44)
   assert.equal(model.series[0]?.points[2]?.pac, 21.05)
+  assert.equal(model.ticks.find((t) => t.isZero)?.label, 'Awal')
+})
+
+test('grafik disembunyikan (canPlot = false) bila kunjungan kedua memiliki PAC null', () => {
+  const visits = [
+    makeVisit({ id: 1, visit_index: 1, visit_date: '2026-10-01', n_wound_px: 0, area_pct: 0.0 }),
+    makeVisit({
+      id: 2,
+      visit_index: 2,
+      visit_date: '2026-10-15',
+      area_pct: 12.0,
+      pac: null,
+      pac_rel: null,
+      pac_cm2: null,
+      trend_status: 'PAC tidak dapat dihitung',
+    }),
+  ]
+
+  const model = computeTrendChartModel(visits, 340, true)
+  assert.equal(model.canPlot, false)
 })

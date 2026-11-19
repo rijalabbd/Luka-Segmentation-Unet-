@@ -1,5 +1,5 @@
 import type { VisitRecord } from '../types/patient.ts'
-import { formatDateID, formatDecimalID, formatSignedDecimalID } from './formatters.ts'
+import { formatDateID, formatDecimalID } from './formatters.ts'
 
 export type ChartMode =
   | 'empty'
@@ -43,6 +43,7 @@ export interface ChartTick {
 
 export interface TrendChartModel {
   mode: ChartMode
+  canPlot: boolean
   hasMixedMeasurementModes: boolean
   width: number
   height: number
@@ -100,8 +101,16 @@ function pickTickStep(span: number): number {
 }
 
 function formatTickPercent(val: number): string {
-  if (val === 0) return '0%'
+  if (val === 0) return 'Awal'
   return `${val > 0 ? '+' : '−'}${Math.abs(val)}%`
+}
+
+function formatPlainChange(pac: number, visitNumber: number): string {
+  if (visitNumber === 1) return 'Kunjungan pertama'
+  const pct = Math.round(Math.abs(pac))
+  if (pac > 0) return `Mengecil ${pct}%`
+  if (pac < 0) return `Membesar ${pct}%`
+  return 'Relatif sama (0%)'
 }
 
 export function sortVisitsChronologically(visits: VisitRecord[]): VisitRecord[] {
@@ -125,6 +134,7 @@ export function computeTrendChartModel(
   if (sorted.length === 0) {
     return {
       mode: 'empty',
+      canPlot: false,
       hasMixedMeasurementModes: false,
       width: W,
       height: 200,
@@ -138,8 +148,8 @@ export function computeTrendChartModel(
       ticks: [],
       series: [],
       xAxisVisits: [],
-      ariaLabel: 'Grafik tren PAC kosong: belum ada kunjungan tersimpan.',
-      description: 'Belum ada data kunjungan final untuk ditampilkan pada grafik.',
+      ariaLabel: 'Grafik perkembangan luas luka kosong: belum ada kunjungan tersimpan.',
+      description: 'Belum ada data kunjungan untuk ditampilkan pada grafik.',
     }
   }
 
@@ -147,6 +157,7 @@ export function computeTrendChartModel(
     const only = sorted[0]!
     return {
       mode: 'baseline_only',
+      canPlot: false,
       hasMixedMeasurementModes: false,
       width: W,
       height: 200,
@@ -160,8 +171,8 @@ export function computeTrendChartModel(
       ticks: [],
       series: [],
       xAxisVisits: [],
-      ariaLabel: `Grafik tren PAC untuk baseline Kunjungan 1 (${formatDateID(only.visit_date)}): PAC dihitung mulai kunjungan kedua.`,
-      description: 'Baru ada satu kunjungan baseline. PAC mulai dihitung pada kunjungan kedua.',
+      ariaLabel: `Grafik perkembangan luas luka untuk Kunjungan 1 (${formatDateID(only.visit_date)}): perbandingan tersedia mulai kunjungan kedua.`,
+      description: 'Baru ada satu kunjungan. Perbandingan tersedia mulai kunjungan kedua.',
     }
   }
 
@@ -175,8 +186,8 @@ export function computeTrendChartModel(
   const maxDay = dayOffsets[dayOffsets.length - 1] ?? 0
 
   const plotLeft = 58
-  const xMin = plotLeft + (compact ? 34 : 44)
-  const xMax = Math.max(xMin + 40, W - (compact ? 34 : 44))
+  const xMin = plotLeft + (compact ? 26 : 44)
+  const xMax = Math.max(xMin + 40, W - (compact ? 28 : 44))
   const plotRight = W - 8
 
   const xs = sorted.map((_, idx) => {
@@ -242,19 +253,17 @@ export function computeTrendChartModel(
   const yMin = minVal < 0 ? Math.floor((minVal - 2) / step) * step : 0
   const yMax = Math.max(step * 2, Math.ceil((maxVal + 2) / step) * step)
 
-  const topStag = computeStagger(xs, compact ? 58 : 68)
-  const absStag = computeStagger(xs, compact ? 62 : 92)
+  const topStag = computeStagger(xs, compact ? 52 : 68)
   const xStag = computeStagger(xs, compact ? 74 : 88)
 
   const topExtra = topStag.some(Boolean) ? 18 : 0
-  const absExtra = absStag.some(Boolean) ? 16 : 0
   const xExtra = xStag.some(Boolean) ? 32 : 0
 
-  const plotTop = 46 + topExtra
-  const plotHeight = compact ? 155 : 175
+  const plotTop = 34 + topExtra
+  const plotHeight = compact ? 132 : 168
   const plotBottom = plotTop + plotHeight
-  const xAxisLabelY = plotBottom + 54 + absExtra
-  const height = xAxisLabelY + 28 + xExtra
+  const xAxisLabelY = plotBottom + 28
+  const height = xAxisLabelY + 26 + xExtra
 
   const toY = (val: number) => plotBottom - ((val - yMin) / (yMax - yMin)) * plotHeight
 
@@ -291,9 +300,9 @@ export function computeTrendChartModel(
       pac: item.pac,
       measureMode: v.measure_mode,
       areaText,
-      pacBasisLabel: seriesId === 'calibrated' ? 'Terkalibrasi cm²' : 'Basis Relatif %',
+      pacBasisLabel: seriesId === 'calibrated' ? 'Pengukuran dengan penggaris' : 'Persentase luas foto',
       staggerTop: topStag[idx] ?? 0,
-      staggerBottom: absStag[idx] ?? 0,
+      staggerBottom: 0,
       staggerX: xStag[idx] ?? 0,
     }
   }
@@ -303,7 +312,7 @@ export function computeTrendChartModel(
     const calPoints = rawCalPoints.map((item) => mapPoint(item, 'calibrated'))
     series.push({
       id: 'calibrated',
-      label: 'PAC terkalibrasi cm² (%)',
+      label: 'Skala penggaris (cm²)',
       stroke: '#2A6F73',
       dashed: false,
       points: calPoints,
@@ -315,13 +324,15 @@ export function computeTrendChartModel(
     const relPoints = rawRelPoints.map((item) => mapPoint(item, 'relative'))
     series.push({
       id: 'relative',
-      label: 'PAC relatif luas citra (%)',
+      label: 'Persentase luas foto',
       stroke: mode === 'mixed_dual' ? '#0F2942' : '#2A6F73',
       dashed: mode === 'mixed_dual',
       points: relPoints,
       polylinePoints: relPoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '),
     })
   }
+
+  const canPlot = series.some((s) => s.points.length >= 2)
 
   const xAxisVisits = sorted.map((v, idx) =>
     mapPoint({ visit: v, idx, pac: 0 }, allCalibrated ? 'calibrated' : 'relative'),
@@ -330,14 +341,13 @@ export function computeTrendChartModel(
   const summaryParts = series.flatMap((s) =>
     s.points.map(
       (p) =>
-        `Kunjungan ${p.visitNumber} (${formatDateID(p.visitDate)}, ${s.label}): PAC ${
-          p.visitNumber === 1 ? '0,0% (baseline)' : `${formatSignedDecimalID(p.pac, 1)}%`
-        }, luas ${p.areaText}`,
+        `Kunjungan ${p.visitNumber} (${formatDateID(p.visitDate)}): ${formatPlainChange(p.pac, p.visitNumber)}, luas ${p.areaText}`,
     ),
   )
 
   return {
     mode,
+    canPlot,
     hasMixedMeasurementModes,
     width: W,
     height,
@@ -351,7 +361,7 @@ export function computeTrendChartModel(
     ticks,
     series,
     xAxisVisits,
-    ariaLabel: `Grafik perkembangan PAC untuk ${sorted.length} kunjungan.`,
-    description: `${summaryParts.join('. ')}. Garis menanjak menandakan pengecilan area luka.`,
+    ariaLabel: `Grafik perkembangan luas luka untuk ${sorted.length} kunjungan.`,
+    description: `${summaryParts.join('. ')}. Garis naik menandakan luka mengecil.`,
   }
 }

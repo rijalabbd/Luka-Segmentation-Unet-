@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import AreaComparisonBars from '@/components/AreaComparisonBars.vue'
 import { formatSignedDecimalID } from '@/utils/formatters'
 import {
   buildActiveWarnings,
-  buildAreaComparisonBars,
   formatTrendSummary,
 } from '@/utils/visitWarnings'
 
@@ -39,14 +39,6 @@ const pacTooltipText = computed(() => {
         : 'Nol = luas tidak berubah.'
   return `Perubahan luas (PAC): ${signed}. ${meaning}`
 })
-
-const bars = computed(() =>
-  buildAreaComparisonBars({
-    awal: props.awalArea,
-    sekarang: props.sekarangArea,
-    unit: isCalibratedBasis.value ? ' cm²' : '%',
-  }),
-)
 
 const activeWarnings = computed(() => buildActiveWarnings(props.warnings, props.pacBasis))
 
@@ -102,19 +94,12 @@ const otherWarnings = computed(() =>
       </div>
     </div>
 
-    <div v-if="bars.length" class="bars" role="group" aria-label="Perbandingan luas awal dan sekarang">
-      <div v-for="bar in bars" :key="bar.key" class="bar-row" :data-bar="bar.key">
-        <span class="bar-label">{{ bar.label }}</span>
-        <div class="bar-track" aria-hidden="true">
-          <div
-            class="bar-fill"
-            :class="[bar.key, bar.key === 'sekarang' ? trendSummary.cssClass : '']"
-            :style="{ width: `${bar.widthPct}%` }"
-          ></div>
-        </div>
-        <span class="bar-val">{{ bar.valueText }}</span>
-      </div>
-    </div>
+    <AreaComparisonBars
+      :awal="awalArea"
+      :sekarang="sekarangArea"
+      :unit="isCalibratedBasis ? ' cm²' : '%'"
+      :trend-class="trendSummary.cssClass"
+    />
 
     <div v-if="pac === null" id="a0ZeroNotice" class="info-box warn" role="status">
       <div>
@@ -273,56 +258,6 @@ const otherWarnings = computed(() =>
   font-weight: 500;
   color: var(--text-2);
   line-height: 1.45;
-}
-.bars {
-  margin-top: 14px;
-  display: grid;
-  gap: 10px;
-}
-.bar-row {
-  display: grid;
-  grid-template-columns: 74px 1fr auto;
-  align-items: center;
-  gap: 10px;
-}
-.bar-label {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-2);
-}
-.bar-track {
-  height: 12px;
-  background: #e2e8f0;
-  border-radius: 999px;
-  overflow: hidden;
-}
-.bar-fill {
-  height: 100%;
-  border-radius: 999px;
-}
-.bar-fill.awal {
-  background: #64748b;
-}
-.bar-fill.sekarang.down {
-  background: var(--green);
-}
-.bar-fill.sekarang.flat {
-  background: var(--amber);
-}
-.bar-fill.sekarang.up {
-  background: var(--error);
-}
-.bar-fill.sekarang.na {
-  background: var(--navy);
-}
-.bar-val {
-  font-family: var(--mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--navy);
-  min-width: 66px;
-  text-align: right;
 }
 .warn,
 .info-box {
