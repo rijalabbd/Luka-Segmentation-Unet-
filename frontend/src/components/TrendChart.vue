@@ -160,7 +160,11 @@ function hideTip() {
               :key="`${s.id}-${p.visitId}`"
               class="pt"
               tabindex="0"
-              :aria-label="`Kunjungan ${p.visitNumber}, ${formatDateID(p.visitDate)}: ${formatPlainChange(p)}, luas ${p.areaText}`"
+              :aria-label="
+                p.visitNumber === 1
+                  ? `Kunjungan 1, titik awal, ${formatDateID(p.visitDate)}, luas ${p.areaText}`
+                  : `Kunjungan ${p.visitNumber}, ${formatDateID(p.visitDate)}: ${formatPlainChange(p)}, luas ${p.areaText}`
+              "
               @mouseenter="showTip(s, p)"
               @mouseleave="hideTip"
               @focus="showTip(s, p)"
@@ -178,7 +182,7 @@ function hideTip() {
               <circle class="pt-ring" :cx="p.x" :cy="p.y" r="10" fill="none" />
               <circle :cx="p.x" :cy="p.y" r="24" fill="transparent" />
               <text
-                v-if="!(model.mode === 'mixed_dual' && s.id === 'relative' && p.visitNumber === 1)"
+                v-if="p.visitNumber !== 1"
                 class="vl"
                 :x="p.x"
                 :y="p.y - 12 - (s.id === 'relative' && model.mode === 'mixed_dual' ? 14 : p.staggerTop * 16)"

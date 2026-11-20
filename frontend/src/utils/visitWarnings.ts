@@ -123,6 +123,10 @@ export interface AreaBarItem {
   valueText: string
 }
 
+export function formatComparisonArea(value: number, unit: '%' | ' cm²'): string {
+  return `${formatDecimalID(value, 1)}${unit}`
+}
+
 export function buildAreaComparisonBars(params: {
   awal: number | null | undefined
   sekarang: number | null | undefined
@@ -156,14 +160,14 @@ export function buildAreaComparisonBars(params: {
       label: 'Awal',
       value: safeAwal,
       widthPct: toWidth(safeAwal),
-      valueText: `${formatDecimalID(safeAwal, 1)}${unit}`,
+      valueText: formatComparisonArea(safeAwal, unit),
     },
     {
       key: 'sekarang',
       label: 'Sekarang',
       value: safeSekarang,
       widthPct: toWidth(safeSekarang),
-      valueText: `${formatDecimalID(safeSekarang, 1)}${unit}`,
+      valueText: formatComparisonArea(safeSekarang, unit),
     },
   ]
 }

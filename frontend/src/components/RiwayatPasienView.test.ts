@@ -171,7 +171,7 @@ describe('RiwayatPasienView (H5)', () => {
     expect(wrapper.findAll('img.visit-thumb')).toHaveLength(0)
     expect(wrapper.findAll('.thumb-placeholder').length).toBeGreaterThanOrEqual(3)
 
-    // Urutan terbaru di atas: Kunjungan 3 pertama
+    // Urutan terbaru di atas: Kunjungan 3 pertama, judul tanpa teks sr-only peringatan
     const mobileLinks = wrapper.findAll('.visit-list-mobile .v-link').map((el) => el.text())
     expect(mobileLinks).toEqual([
       'Kunjungan 3 · 24 Okt 2026',
@@ -179,14 +179,34 @@ describe('RiwayatPasienView (H5)', () => {
       'Kunjungan 1 · 03 Okt 2026',
     ])
 
+    // Angka di daftar memakai 1 desimal seragam dengan batang, sedangkan Detail pengukuran tetap 2 desimal
+    expect(wrapper.findAll('.visit-list-mobile .v-area').map((el) => el.text())).toEqual([
+      '8,1%',
+      '7,7%',
+      '10,3%',
+    ])
+    expect(wrapper.findAll('.visit-table-desktop td.num').map((el) => el.text())).toEqual([
+      '8,1%',
+      '7,7%',
+      '10,3%',
+    ])
+
+    // Titik K1 pada grafik tidak merender teks "Awal" ganda di atas titik, namun aria-label tetap lengkap
+    const k1Group = wrapper.findAll('g.pt')[0]
+    expect(k1Group?.attributes('aria-label')).toContain('titik awal')
+    expect(wrapper.findAll('g.pt text.vl').map((el) => el.text())).toEqual(['+25%', '+21%'])
+
     // Bebas istilah teknis di luar Detail pengukuran
     expect(textOutsideDetails(wrapper)).not.toMatch(FORBIDDEN_OUTSIDE_DETAILS)
 
-    // Detail pengukuran tertutup by default namun menyimpan seluruh field lama
+    // Detail pengukuran tertutup by default namun menyimpan seluruh field lama dengan 2 desimal
     const details = wrapper.find('#detailPengukuran')
     expect(details.exists()).toBe(true)
     expect((details.element as HTMLDetailsElement).open).toBe(false)
     const detailText = details.text()
+    expect(detailText).toContain('10,26%')
+    expect(detailText).toContain('7,65%')
+    expect(detailText).toContain('8,10%')
     expect(detailText).toContain('PAC = (A₀ − Aₜ) / A₀ × 100%')
     for (const col of ['Mode ukur', 'Luas', 'A₀', 'PAC', 'ΔA', 'Skala s', 'Peringatan']) {
       expect(detailText).toContain(col)
@@ -195,7 +215,7 @@ describe('RiwayatPasienView (H5)', () => {
     expect(detailText).toContain('Titik Acuan (A₀)')
   })
 
-  it('2 kunjungan membesar + peringatan + thumbnail (RM-0010): memakai lencana .warn dan peringatan H4', async () => {
+  it('2 kunjungan membesar + peringatan + thumbnail (RM-0010): memakai lencana .warn dan ikon peringatan di baris judul', async () => {
     const visits = [
       makeVisit({
         id: 50,
@@ -235,8 +255,12 @@ describe('RiwayatPasienView (H5)', () => {
 
     expect(wrapper.find('.verdict-block .badge.warn').exists()).toBe(true)
     expect(wrapper.find('.tag.danger').exists()).toBe(false)
+    expect(wrapper.find('.summary-bars-wrap').exists()).toBe(true)
     expect(wrapper.text()).toContain('Luka membesar 109% sejak kunjungan pertama')
     expect(wrapper.text()).toContain('Foto tanpa penggaris: beda jarak bisa menggeser angka ini. Cek ulang dengan overlay.')
+    expect(wrapper.find('.visit-list-mobile .v-title-row .warn-icon-title').exists()).toBe(true)
+    expect(wrapper.find('.visit-list-mobile .v-meta-row .warn-icon').exists()).toBe(false)
+    expect(wrapper.find('.visit-list-mobile .v-link .sr').text()).toContain('Peringatan:')
     expect(wrapper.findAll('.visit-list-mobile img.visit-thumb').map((i) => i.attributes('alt'))).toEqual([
       'Foto luka kunjungan 2',
       'Foto luka kunjungan 1',
@@ -307,8 +331,12 @@ describe('RiwayatPasienView (H5)', () => {
         patient_id: 'RM-0889',
         visit_index: 2,
         visit_date: '2026-10-15',
+        measure_mode: 'calibrated',
         area_pct: 12.0,
+        area_cm2: 32.4,
         pac: null,
+        pac_basis: 'relative',
+        warnings: ['MIXED_BASIS', 'DISTANCE_LARGE'],
         trend_status: 'PAC tidak dapat dihitung',
       }),
     ])
@@ -319,6 +347,9 @@ describe('RiwayatPasienView (H5)', () => {
     expect(wrapper.text()).toContain(
       'Belum bisa dibandingkan: luas luka kunjungan pertama terbaca 0%. Periksa foto pertama.',
     )
+    // Peringatan angka perubahan disembunyikan di kartu ringkasan dan baris kunjungan saat PAC null
+    expect(wrapper.findAll('.warning-line')).toHaveLength(0)
+    expect(wrapper.findAll('.warn-icon')).toHaveLength(0)
     expect(wrapper.find('.bars').exists()).toBe(false)
     expect(wrapper.find('#t-chart').exists()).toBe(false)
     expect(textOutsideDetails(wrapper)).not.toMatch(FORBIDDEN_OUTSIDE_DETAILS)

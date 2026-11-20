@@ -10,10 +10,14 @@ import {
 import type { VisitRecord } from '../types/patient.ts'
 import {
   buildH5Verdict,
+  filterH5DisplayWarnings,
   formatVisitChangePhrase,
+  formatVisitDisplayArea,
   getLatestVisitForDeletion,
   getVisitsNewestFirst,
+  isChangeDependentWarning,
 } from './h5Summary.ts'
+import { buildAreaComparisonBars } from './visitWarnings.ts'
 
 function makeVisit(overrides: Partial<VisitRecord> & { id: number; visit_date: string }): VisitRecord {
   return {
@@ -225,4 +229,53 @@ test('pengurutan terbaru di atas tidak membalik target hapus kunjungan terakhir 
   assert.equal(formatVisitChangePhrase(unsorted[1]!, 1), '—')
   assert.equal(formatVisitChangePhrase(unsorted[0]!, 2), 'Mengecil 25%')
   assert.equal(formatVisitChangePhrase(unsorted[2]!, 3), 'Membesar 16%')
+})
+
+test('formatVisitDisplayArea memakai pembulatan 1 desimal identik dengan batang perbandingan', () => {
+  const rel1 = makeVisit({ id: 1, visit_date: '2026-10-03', area_pct: 10.26 })
+  const rel2 = makeVisit({ id: 2, visit_date: '2026-10-24', area_pct: 8.1 })
+  const bars = buildAreaComparisonBars({ awal: 10.26, sekarang: 8.1, unit: '%' })
+  assert.equal(formatVisitDisplayArea(rel1), bars[0]?.valueText)
+  assert.equal(formatVisitDisplayArea(rel2), bars[1]?.valueText)
+  assert.equal(formatVisitDisplayArea(rel1), '10,3%')
+  assert.equal(formatVisitDisplayArea(rel2), '8,1%')
+
+  const cal = makeVisit({
+    id: 3,
+    visit_date: '2026-10-15',
+    measure_mode: 'calibrated',
+    area_pct: 26.37,
+    area_cm2: 32.44,
+  })
+  const calBars = buildAreaComparisonBars({ awal: 12.0, sekarang: 32.44, unit: ' cm²' })
+  assert.equal(formatVisitDisplayArea(cal), calBars[1]?.valueText)
+  assert.equal(formatVisitDisplayArea(cal), '32,4 cm²')
+
+  const zero = makeVisit({ id: 4, visit_date: '2026-10-01', area_pct: 0 })
+  assert.equal(formatVisitDisplayArea(zero), '0,0%')
+})
+
+test('filterH5DisplayWarnings menyembunyikan peringatan angka perubahan saat PAC null dan mempertahankan peringatan valid saat PAC ada', () => {
+  const allCodes = ['DISTANCE_SENSITIVE', 'DISTANCE_LARGE', 'MIXED_BASIS', 'LOW_BASELINE']
+  for (const code of allCodes) {
+    assert.equal(isChangeDependentWarning(code), true)
+  }
+  assert.equal(isChangeDependentWarning('OTHER_NON_CHANGE_WARNING'), false)
+
+  // Saat PAC null: seluruh peringatan terkait angka perubahan disembunyikan
+  assert.deepEqual(filterH5DisplayWarnings(allCodes, 'relative', null), [])
+  assert.deepEqual(filterH5DisplayWarnings(allCodes, 'calibrated', null), [])
+  assert.deepEqual(filterH5DisplayWarnings(['MIXED_BASIS'], 'relative', undefined), [])
+
+  // Saat PAC valid: peringatan tampil normal sesuai aturan basis PAC
+  const relActive = filterH5DisplayWarnings(['DISTANCE_LARGE', 'MIXED_BASIS'], 'relative', -109.3)
+  assert.deepEqual(
+    relActive.map((w) => w.code),
+    ['DISTANCE_LARGE', 'MIXED_BASIS'],
+  )
+  const calActive = filterH5DisplayWarnings(['DISTANCE_LARGE', 'LOW_BASELINE'], 'calibrated', 25.0)
+  assert.deepEqual(
+    calActive.map((w) => w.code),
+    ['LOW_BASELINE'],
+  )
 })

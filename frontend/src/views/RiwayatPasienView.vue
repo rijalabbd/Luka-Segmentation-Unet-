@@ -17,9 +17,8 @@ import TrendChart from '@/components/TrendChart.vue'
 import VisitHistoryTable from '@/components/VisitHistoryTable.vue'
 import type { PatientSummary, VisitRecord } from '@/types/patient'
 import { formatDateID } from '@/utils/formatters'
-import { buildH5Verdict } from '@/utils/h5Summary'
+import { buildH5Verdict, filterH5DisplayWarnings } from '@/utils/h5Summary'
 import { sortVisitsChronologically } from '@/utils/trendChart'
-import { buildActiveWarnings } from '@/utils/visitWarnings'
 
 const route = useRoute()
 const router = useRouter()
@@ -70,7 +69,7 @@ const verdict = computed(() => buildH5Verdict(sortedVisits.value, patient.value)
 const latestWarnings = computed(() => {
   const v = latestVisit.value
   if (!v) return []
-  return buildActiveWarnings(v.warnings, v.pac_basis)
+  return filterH5DisplayWarnings(v.warnings, v.pac_basis, v.pac)
 })
 
 function showToast(msg: string) {
@@ -299,13 +298,14 @@ watch(() => route.params.patientId, () => loadPageData())
             <p class="verdict-text">{{ verdict.sentence }}</p>
           </div>
 
-          <AreaComparisonBars
-            v-if="verdict.showBars && verdict.barsParams"
-            :awal="verdict.barsParams.awal"
-            :sekarang="verdict.barsParams.sekarang"
-            :unit="verdict.barsParams.unit"
-            :trend-class="verdict.trendClass"
-          />
+          <div v-if="verdict.showBars && verdict.barsParams" class="summary-bars-wrap">
+            <AreaComparisonBars
+              :awal="verdict.barsParams.awal"
+              :sekarang="verdict.barsParams.sekarang"
+              :unit="verdict.barsParams.unit"
+              :trend-class="verdict.trendClass"
+            />
+          </div>
 
           <div v-if="latestWarnings.length > 0" class="warnings-list">
             <p v-for="w in latestWarnings" :key="w.code" class="warning-line">

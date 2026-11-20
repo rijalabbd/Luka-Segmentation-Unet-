@@ -5,7 +5,43 @@ import {
 } from '../lib/trenLabels.ts'
 import type { PatientSummary, VisitRecord } from '../types/patient.ts'
 import { sortVisitsChronologically } from './trendChart.ts'
-import { getTrendCssClass, type TrendClass } from './visitWarnings.ts'
+import {
+  buildActiveWarnings,
+  formatComparisonArea,
+  getTrendCssClass,
+  type TrendClass,
+  type WarningMeta,
+} from './visitWarnings.ts'
+
+export const CHANGE_DEPENDENT_WARNING_CODES = new Set([
+  'DISTANCE_SENSITIVE',
+  'DISTANCE_LARGE',
+  'MIXED_BASIS',
+  'LOW_BASELINE',
+])
+
+export function isChangeDependentWarning(code: string): boolean {
+  return CHANGE_DEPENDENT_WARNING_CODES.has(code)
+}
+
+export function filterH5DisplayWarnings(
+  warnings: string[] | null | undefined,
+  pacBasis: 'relative' | 'calibrated' | null | undefined,
+  pac: number | null | undefined,
+): WarningMeta[] {
+  const active = buildActiveWarnings(warnings, pacBasis)
+  if (pac === null || pac === undefined || Number.isNaN(pac)) {
+    return active.filter((w) => !CHANGE_DEPENDENT_WARNING_CODES.has(w.code))
+  }
+  return active
+}
+
+export function formatVisitDisplayArea(v: VisitRecord): string {
+  if (v.measure_mode === 'calibrated' && v.area_cm2 !== null) {
+    return formatComparisonArea(v.area_cm2, ' cm²')
+  }
+  return formatComparisonArea(v.area_pct, '%')
+}
 
 export interface H5BarsParams {
   awal: number

@@ -361,6 +361,10 @@ watch(
 .btn:active:not(:disabled) {
   transform: scale(0.98);
 }
+.btn:focus {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
 .btn-secondary {
   background: var(--surface);
   color: var(--navy);

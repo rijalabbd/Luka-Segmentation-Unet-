@@ -5,13 +5,15 @@ import { resolveStorageUrl } from '@/api/patients'
 import TrendBadge from '@/components/TrendBadge.vue'
 import { TREN_LABELS, getVisitTrendBadge } from '@/lib/trenLabels'
 import type { VisitRecord } from '@/types/patient'
-import { formatDateID, formatDecimalID } from '@/utils/formatters'
+import { formatDateID } from '@/utils/formatters'
 import {
+  filterH5DisplayWarnings,
   formatVisitChangePhrase,
+  formatVisitDisplayArea,
   getLatestVisitForDeletion,
   getVisitsNewestFirst,
 } from '@/utils/h5Summary'
-import { buildActiveWarnings, type WarningMeta } from '@/utils/visitWarnings'
+import { type WarningMeta } from '@/utils/visitWarnings'
 
 interface Props {
   visits: VisitRecord[]
@@ -43,10 +45,7 @@ function isLatestVisit(v: VisitRecord): boolean {
 }
 
 function areaText(v: VisitRecord): string {
-  if (v.measure_mode === 'calibrated' && v.area_cm2 !== null) {
-    return `${formatDecimalID(v.area_cm2)} cm²`
-  }
-  return `${formatDecimalID(v.area_pct)}%`
+  return formatVisitDisplayArea(v)
 }
 
 function badgeForVisit(v: VisitRecord) {
@@ -61,7 +60,7 @@ function mobileBadgeLabel(v: VisitRecord): string {
 }
 
 function activeRowWarnings(v: VisitRecord): WarningMeta[] {
-  return buildActiveWarnings(v.warnings, v.pac_basis)
+  return filterH5DisplayWarnings(v.warnings, v.pac_basis, v.pac)
 }
 
 function warningSummaryLabel(list: WarningMeta[]): string {
@@ -129,7 +128,22 @@ function handleRowSpaceKey(e: KeyboardEvent, visitId: number) {
                   @keydown="handleRowSpaceKey($event, v.id)"
                 >
                   Kunjungan {{ visitNumber(v) }} · {{ formatDateID(v.visit_date) }}
+                  <span v-if="activeRowWarnings(v).length > 0" class="sr">
+                    ({{ warningSummaryLabel(activeRowWarnings(v)) }})
+                  </span>
                 </RouterLink>
+                <span
+                  v-if="activeRowWarnings(v).length > 0"
+                  class="warn-icon warn-icon-title"
+                  :title="warningSummaryLabel(activeRowWarnings(v))"
+                  :aria-label="warningSummaryLabel(activeRowWarnings(v))"
+                  role="img"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M12 3 2.5 20h19L12 3Z" />
+                    <path d="M12 10v4M12 17h.01" />
+                  </svg>
+                </span>
               </div>
 
               <div class="v-meta-row">
@@ -143,19 +157,6 @@ function handleRowSpaceKey(e: KeyboardEvent, visitId: number) {
                   :tone="badgeForVisit(v).tone"
                   :label="mobileBadgeLabel(v)"
                 />
-
-                <span
-                  v-if="activeRowWarnings(v).length > 0"
-                  class="warn-icon"
-                  :title="warningSummaryLabel(activeRowWarnings(v))"
-                  :aria-label="warningSummaryLabel(activeRowWarnings(v))"
-                  role="img"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path d="M12 3 2.5 20h19L12 3Z" />
-                    <path d="M12 10v4M12 17h.01" />
-                  </svg>
-                </span>
               </div>
             </div>
 
@@ -328,8 +329,23 @@ function handleRowSpaceKey(e: KeyboardEvent, visitId: number) {
   min-width: 0;
   flex: 1;
 }
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
 .v-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
+}
+.warn-icon-title {
+  flex-shrink: 0;
+  pointer-events: none;
 }
 .v-link {
   font-size: 14.5px;
