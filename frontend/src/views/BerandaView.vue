@@ -1,212 +1,201 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import HeroFlow from '@/components/HeroFlow.vue'
+import { checkServerHealth } from '@/api/patients'
+import AreaComparisonBars from '@/components/AreaComparisonBars.vue'
+import TrendBadge from '@/components/TrendBadge.vue'
+import type { VisitRecord } from '@/types/patient'
+import { buildH5Verdict } from '@/utils/h5Summary'
 
-const menuOpen = ref(false)
-const rootEl = ref<HTMLElement | null>(null)
+const serverOnline = ref<boolean | null>(null)
+const healthLabel = ref('Memeriksa server...')
 
-let observer: IntersectionObserver | null = null
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const PREVIEW_VISIT_BASE: Omit<
+  VisitRecord,
+  'id' | 'visit_date' | 'visit_index' | 'n_wound_px' | 'area_pct' | 'delta_area' | 'pac' | 'trend_status' | 'pac_rel' | 'pac_basis'
+> = {
+  patient_id: 'contoh',
+  status: 'final',
+  image_path: null,
+  mask_path: null,
+  overlay_path: null,
+  distance_confirmed: true,
+  confirm_zero_area: false,
+  measure_mode: 'relative',
+  img_width_px: null,
+  img_height_px: null,
+  calib_x1: null,
+  calib_y1: null,
+  calib_x2: null,
+  calib_y2: null,
+  calib_length_cm: null,
+  scale_cm_per_px: null,
+  area_cm2: null,
+  pac_cm2: null,
+  warnings: null,
+  preview: null,
+  clinician_notes: null,
+  patient_narrative: null,
+  narrative_source: null,
+  created_at: '2026-10-01T00:00:00Z',
+  confirmed_at: '2026-10-01T00:00:00Z',
 }
 
-function toggleMenu() {
-  menuOpen.value = !menuOpen.value
-}
+const PREVIEW_SAMPLE_VISITS: VisitRecord[] = [
+  {
+    ...PREVIEW_VISIT_BASE,
+    id: 1,
+    visit_date: '2026-10-01',
+    visit_index: 1,
+    n_wound_px: 3277,
+    area_pct: 5.0,
+    delta_area: null,
+    pac: null,
+    trend_status: null,
+    pac_rel: null,
+    pac_basis: null,
+  },
+  {
+    ...PREVIEW_VISIT_BASE,
+    id: 2,
+    visit_date: '2026-10-15',
+    visit_index: 2,
+    n_wound_px: 2294,
+    area_pct: 3.5,
+    delta_area: -1.5,
+    pac: 30.0,
+    trend_status: 'menurun',
+    pac_rel: 30.0,
+    pac_basis: 'relative',
+  },
+]
 
-function closeMenu() {
-  menuOpen.value = false
-}
-
-function handleKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && menuOpen.value) {
-    menuOpen.value = false
-  }
-}
+const previewVerdict = computed(() => buildH5Verdict(PREVIEW_SAMPLE_VISITS))
 
 onMounted(() => {
   document.title = 'Beranda · WoundAI'
-  document.addEventListener('keydown', handleKeydown)
-
-  const targets = rootEl.value?.querySelectorAll('.reveal, .step-grid') ?? []
-  if (prefersReducedMotion() || !('IntersectionObserver' in window)) {
-    targets.forEach((el) => el.classList.add('is-visible'))
-    return
-  }
-
-  observer = new IntersectionObserver(
-    (entries, obs) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible')
-          obs.unobserve(entry.target)
-        }
-      })
-    },
-    { threshold: 0.2 },
-  )
-  targets.forEach((el) => observer?.observe(el))
-})
-
-onBeforeUnmount(() => {
-  document.removeEventListener('keydown', handleKeydown)
-  observer?.disconnect()
+  checkServerHealth()
+    .then((h) => {
+      serverOnline.value = h.status === 'ok'
+      healthLabel.value = h.status === 'ok' ? 'Server terhubung' : 'Server tidak terhubung'
+    })
+    .catch(() => {
+      serverOnline.value = false
+      healthLabel.value = 'Server tidak terhubung'
+    })
 })
 </script>
 
 <template>
-  <div ref="rootEl" class="h1-page">
+  <div class="h1-page">
     <a class="skip-link" href="#konten">Lewati ke konten utama</a>
 
-    <header class="site-header">
-      <div class="wrap nav">
-        <a class="brand" href="#konten" aria-label="WoundAI, ke awal halaman">
+    <header class="topbar">
+      <div class="topbar-in">
+        <RouterLink class="brand" to="/" aria-label="WoundAI, ke Beranda">
           <span class="brand-mark" aria-hidden="true">+</span>
           <span>
             <span class="brand-name">WoundAI</span>
             <span class="brand-sub">Pemantauan Ulkus Kusta</span>
           </span>
-        </a>
+        </RouterLink>
 
-        <button
-          class="menu-btn"
-          type="button"
-          :aria-expanded="menuOpen"
-          aria-controls="navMenu"
-          @click="toggleMenu"
-        >
-          Menu
-        </button>
+        <div class="topright">
+          <nav class="topnav" aria-label="Navigasi utama">
+            <RouterLink to="/" aria-current="page">Beranda</RouterLink>
+            <RouterLink to="/pemeriksaan">Pemeriksaan</RouterLink>
+          </nav>
 
-        <nav id="navMenu" class="nav-right" :class="{ open: menuOpen }" aria-label="Navigasi utama">
-          <a class="nav-link active" href="#konten" aria-current="page" @click="closeMenu">Beranda</a>
-          <a class="nav-link" href="#alur" @click="closeMenu">Alur penggunaan</a>
-          <a class="nav-link" href="#batasan" @click="closeMenu">Batasan &amp; privasi</a>
-          <RouterLink class="btn" to="/pemeriksaan" @click="closeMenu">Mulai pemeriksaan</RouterLink>
-        </nav>
+          <span
+            class="server-pill"
+            :class="{ online: serverOnline === true, offline: serverOnline === false }"
+            role="status"
+            aria-live="polite"
+          >
+            <span class="dot" aria-hidden="true"></span>
+            <span class="server-text">{{ healthLabel }}</span>
+          </span>
+        </div>
       </div>
     </header>
 
     <main id="konten">
-      <!-- HERO -->
       <section class="wrap hero" aria-labelledby="judul">
-        <div>
-          <h1 id="judul" class="hero-in">
-            Melihat perubahan luka, lebih jelas dari satu kunjungan ke kunjungan berikutnya.
-          </h1>
-          <p class="hero-copy hero-in">
-            Unggah foto luka, tinjau area yang ditandai model segmentasi, lalu bandingkan luas
-            relatifnya terhadap kunjungan awal pasien.
+        <div class="hero-main">
+          <h1 id="judul">Pantau perubahan luka dari kunjungan ke kunjungan.</h1>
+          <p class="hero-copy">
+            Foto luka diproses untuk menandai area luka. Sistem lalu menunjukkan apakah luka
+            mengecil atau membesar sejak kunjungan pertama.
           </p>
-          <div class="hero-actions hero-in">
+          <div class="hero-actions">
             <RouterLink class="btn" to="/pemeriksaan">
               Mulai pemeriksaan <span class="arrow" aria-hidden="true">→</span>
             </RouterLink>
             <a class="text-link" href="#alur">Pelajari alurnya</a>
           </div>
-          <div class="hero-note hero-in">
-            <span class="note-line" aria-hidden="true"></span>
-            <span>
-              Alat bantu dokumentasi dan pemantauan visual. Hasil sistem tetap perlu ditinjau oleh
-              tenaga kesehatan dan bukan diagnosis.
-            </span>
-          </div>
+          <p class="hero-note">
+            Alat bantu dokumentasi dan pemantauan visual. Hasilnya perlu ditinjau tenaga kesehatan
+            dan bukan diagnosis.
+          </p>
         </div>
 
-        <div class="hero-art">
-          <div class="art-backdrop" aria-hidden="true"></div>
-          <HeroFlow />
+        <div class="hero-preview">
+          <div
+            class="preview-card"
+            role="group"
+            aria-label="Contoh tampilan hasil: luka mengecil 30%"
+          >
+            <div v-if="previewVerdict.badge" class="preview-badge-row">
+              <TrendBadge :tone="previewVerdict.badge.tone" :label="previewVerdict.badge.label" />
+            </div>
+            <p class="preview-sentence">{{ previewVerdict.sentence }}</p>
+            <div v-if="previewVerdict.barsParams" class="preview-bars-wrap">
+              <AreaComparisonBars
+                :awal="previewVerdict.barsParams.awal"
+                :sekarang="previewVerdict.barsParams.sekarang"
+                :unit="previewVerdict.barsParams.unit"
+                :trend-class="previewVerdict.trendClass"
+              />
+            </div>
+          </div>
+          <p class="preview-caption">Contoh tampilan, bukan data pasien</p>
         </div>
       </section>
 
-      <!-- ALUR -->
       <section id="alur" class="section" aria-labelledby="t-alur">
         <div class="wrap pad">
-          <div class="section-head">
-            <h2 id="t-alur" class="section-title">Tiga langkah dalam satu alur kerja.</h2>
-            <p class="section-intro">
-              Proses dibuat ringkas agar tenaga medis dapat berfokus pada dokumentasi dan
-              peninjauan hasil.
-            </p>
-          </div>
+          <h2 id="t-alur" class="section-title">Tiga langkah tiap kunjungan</h2>
           <div class="step-grid">
-            <article class="step reveal">
+            <article class="step">
               <div class="step-num" aria-hidden="true">01</div>
               <h3>Pilih pasien</h3>
-              <p>
-                Pilih pasien yang sudah terdaftar atau masukkan data pasien baru sebelum memulai
-                pemeriksaan.
-              </p>
+              <p>Pilih pasien terdaftar atau daftarkan pasien baru.</p>
             </article>
-            <article class="step reveal">
+            <article class="step">
               <div class="step-num" aria-hidden="true">02</div>
-              <h3>Unggah foto</h3>
-              <p>
-                Masukkan foto luka sesuai panduan pengambilan citra, beserta tanggal kunjungan
-                pasien.
-              </p>
+              <h3>Foto luka</h3>
+              <p>Ambil foto dengan kamera atau unggah dari galeri, lalu isi tanggal kunjungan.</p>
             </article>
-            <article class="step reveal">
+            <article class="step">
               <div class="step-num" aria-hidden="true">03</div>
-              <h3>Tinjau hasil</h3>
-              <p>
-                Periksa hasil segmentasi, estimasi luas relatif luka, dan perubahannya terhadap
-                kunjungan awal.
-              </p>
+              <h3>Lihat hasil</h3>
+              <p>Periksa area luka yang ditandai dan perubahannya sejak kunjungan pertama.</p>
             </article>
           </div>
         </div>
       </section>
 
-      <!-- FOTO DIDUKUNG -->
       <section class="section band" aria-labelledby="t-foto">
         <div class="wrap pad">
-          <div class="section-head stacked">
-            <h2 id="t-foto" class="section-title">Foto seperti apa yang dapat diproses.</h2>
-            <p class="section-intro">
-              Kualitas foto memengaruhi hasil segmentasi. Foto di luar kondisi berikut sebaiknya
-              diambil ulang.
-            </p>
-          </div>
-          <div class="support-grid">
-            <div class="support ok">
-              <h3><span class="badge" aria-hidden="true">✓</span>Didukung</h3>
-              <ul>
-                <li>Luka tampak jelas dan berada di tengah bingkai.</li>
-                <li>Kamera tegak lurus terhadap permukaan luka.</li>
-                <li>Pencahayaan merata tanpa bayangan tajam.</li>
-                <li>Foto asli tanpa filter atau pengolahan.</li>
-              </ul>
-            </div>
-            <div class="support no">
-              <h3><span class="badge" aria-hidden="true">✕</span>Tidak didukung</h3>
-              <ul>
-                <li>Foto kabur atau buram.</li>
-                <li>Sudut miring ekstrem terhadap permukaan luka.</li>
-                <li>Luka tertutup perban, kain, atau cairan.</li>
-                <li>Pantulan cahaya berlebih atau foto terlalu gelap.</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- PANDUAN -->
-      <section class="section" aria-labelledby="t-panduan">
-        <div class="wrap pad">
           <div class="section-head">
-            <h2 id="t-panduan" class="section-title">
-              Foto yang konsisten membantu pemantauan yang lebih bermakna.
-            </h2>
+            <h2 id="t-foto" class="section-title">Cara memotret luka</h2>
             <p class="section-intro">
-              Karena pemotretan bersifat non-kontak dan tanpa stiker kalibrasi, perbedaan jarak,
-              sudut, dan cahaya antarkunjungan memengaruhi perbandingan luas relatif.
+              Ambil foto dengan jarak, sudut, dan cahaya yang sama di setiap kunjungan. Jarak yang
+              berubah bisa membuat luka tampak lebih besar atau lebih kecil.
             </p>
           </div>
           <div class="guide-list">
-            <article class="guide-item reveal">
+            <article class="guide-item">
               <svg
                 class="guide-ico"
                 viewBox="0 0 34 34"
@@ -216,16 +205,18 @@ onBeforeUnmount(() => {
                 aria-hidden="true"
               >
                 <circle cx="17" cy="24" r="3" />
-                <g class="g-dist"><path d="M5 8h24M5 5v6M29 5v6" /></g>
+                <path d="M5 8h24M5 5v6M29 5v6" />
               </svg>
-              <div class="guide-num">01 / JARAK</div>
-              <h3>Jaga jarak tetap konsisten</h3>
-              <p>
-                Gunakan jarak yang sama pada setiap kunjungan (misalnya dengan tali atau penggaris
-                pengatur jarak) dan jangan memakai zoom digital.
-              </p>
+              <div class="guide-body">
+                <div class="guide-num" aria-hidden="true">01</div>
+                <h3>Jaga jarak tetap sama</h3>
+                <p>
+                  Pakai jarak yang sama tiap kunjungan, misalnya dengan tali atau penggaris
+                  pengatur jarak. Jangan memakai zoom digital.
+                </p>
+              </div>
             </article>
-            <article class="guide-item reveal">
+            <article class="guide-item">
               <svg
                 class="guide-ico"
                 viewBox="0 0 34 34"
@@ -235,16 +226,16 @@ onBeforeUnmount(() => {
                 aria-hidden="true"
               >
                 <path d="M4 28h26" />
-                <g class="g-angle">
-                  <rect x="12" y="6" width="10" height="14" rx="2" />
-                  <path d="M17 20v8" />
-                </g>
+                <rect x="12" y="6" width="10" height="14" rx="2" />
+                <path d="M17 20v8" />
               </svg>
-              <div class="guide-num">02 / SUDUT</div>
-              <h3>Posisikan kamera tegak lurus</h3>
-              <p>Arahkan kamera 90° terhadap permukaan area luka.</p>
+              <div class="guide-body">
+                <div class="guide-num" aria-hidden="true">02</div>
+                <h3>Kamera tegak lurus</h3>
+                <p>Arahkan kamera 90° ke permukaan luka dan letakkan luka di tengah bingkai.</p>
+              </div>
             </article>
-            <article class="guide-item reveal">
+            <article class="guide-item">
               <svg
                 class="guide-ico"
                 viewBox="0 0 34 34"
@@ -253,18 +244,18 @@ onBeforeUnmount(() => {
                 stroke-width="1.5"
                 aria-hidden="true"
               >
-                <g class="g-light">
-                  <circle cx="17" cy="17" r="5" />
-                  <path
-                    d="M17 4v4M17 26v4M4 17h4M26 17h4M8 8l3 3M23 23l3 3M26 8l-3 3M11 23l-3 3"
-                  />
-                </g>
+                <circle cx="17" cy="17" r="5" />
+                <path
+                  d="M17 4v4M17 26v4M4 17h4M26 17h4M8 8l3 3M23 23l3 3M26 8l-3 3M11 23l-3 3"
+                />
               </svg>
-              <div class="guide-num">03 / CAHAYA</div>
-              <h3>Pastikan cahaya memadai</h3>
-              <p>Hindari bayangan tajam dan pantulan cahaya berlebih.</p>
+              <div class="guide-body">
+                <div class="guide-num" aria-hidden="true">03</div>
+                <h3>Cahaya merata</h3>
+                <p>Hindari bayangan tajam dan pantulan cahaya.</p>
+              </div>
             </article>
-            <article class="guide-item reveal">
+            <article class="guide-item">
               <svg
                 class="guide-ico"
                 viewBox="0 0 34 34"
@@ -276,7 +267,6 @@ onBeforeUnmount(() => {
                 <rect x="5" y="7" width="24" height="20" rx="2" />
                 <circle cx="14" cy="15" r="3" />
                 <rect
-                  class="g-filter"
                   x="17"
                   y="7"
                   width="12"
@@ -286,54 +276,57 @@ onBeforeUnmount(() => {
                   stroke="none"
                 />
               </svg>
-              <div class="guide-num">04 / CITRA</div>
-              <h3>Gunakan foto tanpa filter</h3>
-              <p>Hindari filter atau pengolahan yang mengubah tampilan luka.</p>
+              <div class="guide-body">
+                <div class="guide-num" aria-hidden="true">04</div>
+                <h3>Tanpa filter</h3>
+                <p>Pakai foto asli tanpa filter atau pengolahan.</p>
+              </div>
             </article>
           </div>
+          <p class="photo-retake">
+            Ambil ulang bila foto buram, sudutnya terlalu miring, terlalu gelap atau silau, maupun
+            saat luka tertutup perban, kain, atau cairan.
+          </p>
         </div>
       </section>
 
-      <!-- BATASAN & PRIVASI -->
-      <section id="batasan" class="section band" aria-labelledby="t-batasan">
+      <section id="batasan" class="section" aria-labelledby="t-batasan">
         <div class="wrap pad">
-          <div class="section-head stacked">
-            <h2 id="t-batasan" class="section-title">Yang dilakukan sistem, dan yang tidak.</h2>
-          </div>
+          <h2 id="t-batasan" class="section-title">Batas sistem dan data pasien</h2>
           <div class="info-grid">
             <div class="info">
               <h3>Batasan sistem</h3>
               <p>
-                Sistem menandai area luka pada foto (segmentasi) dan menghitung
-                <strong>luas relatif</strong> sebagai persentase terhadap seluruh citra, lalu
-                membandingkannya antarkunjungan.
+                Sistem menandai area luka pada foto dan menghitung luasnya sebagai persentase foto.
+                Perubahan luka dibandingkan dengan kunjungan pertama.
               </p>
               <ul>
                 <li>Bukan alat diagnosis dan tidak menilai jenis atau tingkat keparahan luka.</li>
-                <li>Bukan ukuran fisik (cm²), karena tidak memakai stiker atau penggaris kalibrasi.</li>
+                <li>
+                  Tanpa penggaris, hasil berupa persentase foto, bukan ukuran fisik. Hasil dalam cm²
+                  tersedia bila penggaris dikalibrasi pada foto.
+                </li>
                 <li>Hasil perlu ditinjau dan dikonfirmasi oleh tenaga kesehatan.</li>
               </ul>
             </div>
             <div class="info">
               <h3>Persetujuan dan data pasien</h3>
               <p>
-                <strong>Persetujuan pasien (informed consent)</strong> harus diperoleh sebelum luka
-                difoto. Jelaskan tujuan pemotretan dan bagaimana foto akan digunakan.
+                Persetujuan pasien (informed consent) harus diperoleh sebelum luka difoto. Jelaskan
+                tujuan pemotretan dan penggunaan foto.
               </p>
               <p>
-                Data identitas pasien tetap tersimpan di server lokal fasilitas kesehatan dan tidak
-                dikirim ke layanan luar.
+                Identitas dan foto pasien tersimpan di server lokal. Mulai kunjungan kedua, sistem
+                mengirim angka hasil ukur dan status perubahan (bukan foto atau identitas) ke
+                layanan Gemini milik Google untuk menyusun narasi. Bila layanan tidak tersedia,
+                sistem memakai templat lokal.
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      <section class="wrap final-cta" aria-labelledby="t-cta">
-        <div>
-          <h2 id="t-cta">Mulai dokumentasi pemeriksaan pasien.</h2>
-          <p>Pilih pasien untuk memulai kunjungan dan mengunggah foto luka.</p>
-        </div>
+      <section class="wrap final-cta" aria-label="Mulai pemeriksaan">
         <RouterLink class="btn" to="/pemeriksaan">Mulai pemeriksaan</RouterLink>
       </section>
     </main>
@@ -341,7 +334,6 @@ onBeforeUnmount(() => {
     <footer class="site-footer">
       <div class="wrap footer-inner">
         <div class="footer-brand">WoundAI <span>· Pemantauan ulkus kusta</span></div>
-        <div class="footer-note">Alat bantu dokumentasi visual, bukan pengganti penilaian klinis.</div>
       </div>
     </footer>
   </div>
@@ -353,7 +345,7 @@ onBeforeUnmount(() => {
   background: var(--bg);
   color: var(--text);
   font-family: var(--sans);
-  font-size: var(--fs-lg);
+  font-size: var(--fs-md);
 }
 
 a {
@@ -362,8 +354,10 @@ a {
 }
 
 .wrap {
-  width: min(1120px, calc(100% - 48px));
+  max-width: 1120px;
+  width: 100%;
   margin: auto;
+  padding: 0 24px;
 }
 
 h1,
@@ -371,6 +365,12 @@ h2,
 h3,
 p {
   margin: 0;
+}
+
+p,
+li {
+  text-wrap: pretty;
+  overflow-wrap: break-word;
 }
 
 :focus-visible {
@@ -382,11 +382,15 @@ p {
 .skip-link {
   position: absolute;
   left: 16px;
-  top: -80px;
+  top: -140px;
   z-index: 100;
   background: var(--navy);
   color: #fff;
-  padding: 10px 16px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  max-width: calc(100% - 32px);
   font-size: 14px;
   font-weight: 600;
   border-radius: var(--radius);
@@ -397,26 +401,31 @@ p {
   top: 10px;
 }
 
-/* Unified Header matching H2–H5 */
-.site-header {
-  position: relative;
+/* Header menyamai H2-H5 */
+.topbar {
   min-height: 64px;
-  border-bottom: 1px solid var(--border);
   background: var(--surface);
+  border-bottom: 1px solid var(--border);
 }
 
-.nav {
+.topbar-in {
   min-height: 64px;
+  max-width: 1120px;
+  margin: auto;
+  padding: 0 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  flex-wrap: wrap;
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 44px;
+  min-width: 0;
 }
 
 .brand-mark {
@@ -449,37 +458,112 @@ p {
   line-height: 1.2;
 }
 
-.nav-right {
+.topright {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 20px;
+  min-width: 0;
 }
 
-.nav-link {
+.topnav {
+  display: flex;
+  height: 64px;
+  gap: 4px;
+}
+
+.topnav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
   font-size: 14px;
   color: var(--text-2);
-  padding: 10px 4px;
   position: relative;
   transition: color var(--dur);
 }
 
-.nav-link:hover {
+.topnav a:hover {
   color: var(--navy);
 }
 
-.nav-link.active {
+.topnav a[aria-current='page'] {
   color: var(--navy);
   font-weight: 650;
 }
 
-.nav-link.active::after {
+.topnav a[aria-current='page']::after {
   content: '';
   position: absolute;
-  left: 4px;
-  right: 4px;
-  bottom: 2px;
+  left: 12px;
+  right: 12px;
+  bottom: -1px;
   height: 2px;
   background: var(--teal);
+}
+
+.server-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.server-pill .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #94a3b8;
+  flex: none;
+}
+
+.server-pill.online .dot {
+  background: #16a34a;
+}
+
+.server-pill.offline .dot {
+  background: #dc2626;
+}
+
+/* Hero */
+.hero {
+  padding-top: 40px;
+  padding-bottom: 44px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 36px;
+  align-items: center;
+}
+
+.hero > * {
+  min-width: 0;
+}
+
+h1 {
+  font-size: clamp(28px, 3vw, 36px);
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  font-weight: 650;
+  color: var(--navy);
+  margin: 0 0 14px;
+  max-width: 520px;
+}
+
+.hero-copy {
+  font-size: var(--fs-lg);
+  line-height: 1.65;
+  color: var(--text-2);
+  max-width: 500px;
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-top: 22px;
+  flex-wrap: wrap;
 }
 
 .btn {
@@ -488,7 +572,8 @@ p {
   justify-content: center;
   gap: 10px;
   min-height: 44px;
-  padding: 0 20px;
+  padding: 8px 20px;
+  max-width: 100%;
   background: var(--navy);
   color: #fff;
   font-size: 14px;
@@ -497,10 +582,8 @@ p {
   border: 0;
   cursor: pointer;
   font-family: inherit;
-  white-space: nowrap;
-  transition:
-    background-color var(--dur) ease,
-    transform var(--dur) ease;
+  text-align: center;
+  transition: background-color var(--dur) ease;
 }
 
 .btn:hover {
@@ -517,129 +600,68 @@ p {
 }
 
 .text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 2px;
   font-size: 14px;
   font-weight: 600;
   color: var(--teal);
-  border-bottom: 1.5px solid var(--teal);
-  padding: 10px 0 3px;
-  transition:
-    color var(--dur),
-    border-color var(--dur);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+  transition: color var(--dur);
 }
 
 .text-link:hover {
   color: var(--navy);
-  border-color: var(--navy);
-}
-
-.menu-btn {
-  display: none;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 14px;
-  background: var(--surface);
-  border: 1.5px solid var(--border-control);
-  border-radius: var(--radius);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 650;
-  color: var(--navy);
-  cursor: pointer;
-}
-
-/* Hero */
-.hero {
-  padding: 64px 0 60px;
-  display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
-  gap: 48px;
-  align-items: center;
-}
-
-h1 {
-  font-size: clamp(30px, 3.5vw, 44px);
-  line-height: 1.15;
-  letter-spacing: -0.03em;
-  font-weight: 650;
-  color: var(--navy);
-  margin: 0 0 18px;
-  max-width: 540px;
-}
-
-.hero-copy {
-  font-size: var(--fs-lg);
-  line-height: 1.7;
-  color: var(--text-2);
-  max-width: 500px;
-}
-
-.hero-actions {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  margin-top: 28px;
-  flex-wrap: wrap;
 }
 
 .hero-note {
-  margin-top: 28px;
-  display: flex;
-  gap: 12px;
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
   max-width: 470px;
   color: var(--text-muted);
   font-size: var(--fs-sm);
-  line-height: 1.6;
+  line-height: 1.55;
 }
 
-.note-line {
-  width: 3px;
-  border-radius: 2px;
-  background: var(--teal);
-  flex: none;
-}
-
-.hero-in {
-  opacity: 0;
-  transform: translateY(14px);
-  animation: rise 0.65s var(--ease) forwards;
-}
-
-.hero-in:nth-child(1) {
-  animation-delay: 0.04s;
-}
-.hero-in:nth-child(2) {
-  animation-delay: 0.12s;
-}
-.hero-in:nth-child(3) {
-  animation-delay: 0.22s;
-}
-.hero-in:nth-child(4) {
-  animation-delay: 0.32s;
-}
-.hero-in:nth-child(5) {
-  animation-delay: 0.42s;
-}
-
-@keyframes rise {
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.hero-art {
-  position: relative;
+.hero-preview {
+  min-width: 0;
   width: 100%;
-  max-width: 480px;
-  margin-left: auto;
 }
 
-.art-backdrop {
-  position: absolute;
-  inset: 10px -10px -10px 10px;
-  background: var(--teal-soft);
+.preview-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  z-index: 0;
+  padding: 20px 22px;
+  min-width: 0;
+}
+
+.preview-badge-row {
+  margin-bottom: 10px;
+}
+
+.preview-sentence {
+  font-size: 15.5px;
+  font-weight: 650;
+  color: var(--navy);
+  line-height: 1.4;
+}
+
+.preview-bars-wrap {
+  width: 100%;
+  max-width: 560px;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.preview-caption {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--text-muted);
 }
 
 /* Sections */
@@ -652,34 +674,33 @@ h1 {
 }
 
 .pad {
-  padding: 52px 0 60px;
+  padding-top: 40px;
+  padding-bottom: 44px;
 }
 
 .section-head {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 28px;
-  margin-bottom: 28px;
-}
-
-.section-head.stacked {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
+  gap: 24px;
+  margin-bottom: 22px;
 }
 
 .section-title {
-  font-size: 26px;
-  line-height: 1.22;
-  letter-spacing: -0.025em;
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
   font-weight: 650;
   color: var(--navy);
-  max-width: 520px;
+  margin-bottom: 20px;
+}
+
+.section-head .section-title {
+  margin-bottom: 0;
 }
 
 .section-intro {
-  max-width: 460px;
+  max-width: 480px;
   color: var(--text-2);
   font-size: var(--fs-md);
   line-height: 1.6;
@@ -687,34 +708,16 @@ h1 {
 
 /* Step Grid */
 .step-grid {
-  position: relative;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  border-top: 1px solid var(--border-strong);
-  border-bottom: 1px solid var(--border-strong);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   background: var(--surface);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
-  overflow: hidden;
-}
-
-.step-grid::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 3px;
-  width: 0;
-  background: var(--teal);
-  transition: width 1.1s var(--ease) 0.15s;
-}
-
-.step-grid.is-visible::before {
-  width: 100%;
 }
 
 .step {
-  padding: 24px 26px 26px;
+  padding: 20px 22px 22px;
+  min-width: 0;
 }
 
 .step + .step {
@@ -723,185 +726,54 @@ h1 {
 
 .step-num {
   font-family: var(--mono);
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
   color: var(--teal);
+  line-height: 1.2;
 }
 
 .step h3 {
-  font-size: 17px;
+  font-size: 16.5px;
   letter-spacing: -0.015em;
   color: var(--navy);
-  margin: 12px 0 8px;
+  margin: 8px 0 6px;
   font-weight: 650;
 }
 
 .step p {
   font-size: var(--fs-sm);
-  line-height: 1.65;
-  color: var(--text-2);
-}
-
-.reveal {
-  opacity: 0;
-  transform: translateY(12px);
-  transition:
-    opacity var(--dur-reveal) ease,
-    transform var(--dur-reveal) var(--ease);
-}
-
-.reveal.is-visible {
-  opacity: 1;
-  transform: none;
-}
-
-.reveal:nth-child(2) {
-  transition-delay: 75ms;
-}
-.reveal:nth-child(3) {
-  transition-delay: 140ms;
-}
-.reveal:nth-child(4) {
-  transition-delay: 200ms;
-}
-
-/* Support Grid */
-.support-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-}
-
-.support {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-top-width: 3px;
-  border-radius: var(--radius-lg);
-  padding: 24px 26px 26px;
-}
-
-.support.ok {
-  border-top-color: var(--green);
-}
-
-.support.no {
-  border-top-color: var(--error);
-}
-
-.support h3 {
-  font-size: var(--fs-lg);
-  font-weight: 650;
-  color: var(--navy);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.badge {
-  display: inline-grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  font-size: 13px;
-  font-weight: 700;
-  color: #fff;
-  flex: none;
-}
-
-.ok .badge {
-  background: var(--green);
-}
-.no .badge {
-  background: var(--error);
-}
-
-.support ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-}
-
-.support li {
-  font-size: var(--fs-sm);
   line-height: 1.6;
   color: var(--text-2);
-  padding-left: 22px;
-  position: relative;
-}
-
-.support li::before {
-  position: absolute;
-  left: 0;
-  font-weight: 700;
-}
-
-.ok li::before {
-  content: '✓';
-  color: var(--green);
-}
-
-.no li::before {
-  content: '✕';
-  color: var(--error);
 }
 
 /* Guide List */
 .guide-list {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   border-top: 1px solid var(--border-strong);
 }
 
 .guide-item {
-  padding: 22px 22px 0 0;
+  padding: 18px 18px 0 0;
+  min-width: 0;
 }
 
 .guide-item + .guide-item {
   border-left: 1px solid var(--border);
-  padding-left: 22px;
+  padding-left: 18px;
 }
 
 .guide-ico {
-  width: 34px;
-  height: 34px;
-  margin-bottom: 12px;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 10px;
   color: var(--teal);
-}
-
-.guide-ico * {
-  transition:
-    transform 0.4s var(--ease),
-    opacity 0.4s;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.g-angle {
-  transform: rotate(-28deg);
-}
-
-.guide-item:hover .g-dist {
-  transform: scaleX(1.3);
-}
-.guide-item:hover .g-angle {
-  transform: rotate(0);
-}
-.guide-item:hover .g-light {
-  transform: scale(1.22);
-}
-.guide-item:hover .g-filter {
-  transform: translateX(6px);
-  opacity: 0.25;
+  display: block;
 }
 
 .guide-num {
   font-family: var(--mono);
-  font-size: var(--fs-xs);
-  letter-spacing: 0.06em;
+  font-size: 12px;
   color: var(--teal);
   font-weight: 700;
 }
@@ -910,21 +782,31 @@ h1 {
   font-size: var(--fs-md);
   font-weight: 650;
   color: var(--navy);
-  margin: 10px 0 6px;
+  margin: 6px 0 4px;
   line-height: 1.35;
 }
 
 .guide-item p {
   font-size: var(--fs-sm);
-  line-height: 1.6;
+  line-height: 1.55;
   color: var(--text-2);
-  max-width: 240px;
+}
+
+.photo-retake {
+  margin-top: 20px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-2);
 }
 
 /* Info Grid */
 .info-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
 }
 
@@ -932,21 +814,22 @@ h1 {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface);
-  padding: 24px 26px 26px;
+  padding: 20px 22px 22px;
+  min-width: 0;
 }
 
 .info h3 {
-  font-size: 18px;
+  font-size: 17px;
   letter-spacing: -0.015em;
   font-weight: 650;
   color: var(--navy);
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .info p,
 .info li {
   font-size: var(--fs-sm);
-  line-height: 1.65;
+  line-height: 1.6;
   color: var(--text-2);
 }
 
@@ -955,49 +838,25 @@ h1 {
 }
 
 .info ul {
-  margin: 12px 0 0;
+  margin: 10px 0 0;
   padding-left: 18px;
   display: grid;
-  gap: 8px;
-}
-
-.info strong {
-  color: var(--text);
+  gap: 6px;
 }
 
 /* Final CTA & Footer */
 .final-cta {
-  padding: 48px 0 52px;
+  border-top: 1px solid var(--border);
+  padding-top: 28px;
+  padding-bottom: 32px;
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 28px;
-}
-
-.final-cta h2 {
-  font-size: 24px;
-  letter-spacing: -0.025em;
-  font-weight: 650;
-  color: var(--navy);
-  margin-bottom: 6px;
-}
-
-.final-cta p {
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
+  justify-content: center;
 }
 
 .site-footer {
   border-top: 1px solid var(--border);
   background: var(--surface);
-  padding: 20px 0 24px;
-}
-
-.footer-inner {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  align-items: center;
+  padding: 16px 0 20px;
 }
 
 .footer-brand {
@@ -1011,28 +870,17 @@ h1 {
   color: var(--text-muted);
 }
 
-.footer-note {
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-  text-align: right;
-}
-
 /* Responsive */
 @media (max-width: 1000px) {
   .hero {
-    grid-template-columns: 1fr;
-    gap: 38px;
-    padding: 48px 0;
-  }
-  .hero-art {
-    margin: 0 auto;
-  }
-  .art-backdrop {
-    inset: 10px -8px -8px 8px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    padding-top: 28px;
+    padding-bottom: 32px;
   }
   .guide-list {
-    grid-template-columns: 1fr 1fr;
-    row-gap: 26px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 20px;
   }
   .guide-item:nth-child(3) {
     border-left: 0;
@@ -1041,118 +889,140 @@ h1 {
   .section-head {
     flex-direction: column;
     align-items: flex-start;
-    gap: 10px;
+    gap: 8px;
   }
 }
 
 @media (max-width: 760px) {
   .wrap {
-    width: calc(100% - 32px);
+    padding: 0 16px;
   }
-  .nav {
-    min-height: 64px;
+  .topbar-in {
+    padding: 8px 16px;
+    gap: 4px;
+  }
+  .topright {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
     flex-wrap: wrap;
-    padding: 8px 0;
+  }
+  .topnav {
+    height: auto;
+    min-height: 44px;
+  }
+  .topnav a {
+    padding: 0 10px;
+    min-height: 44px;
+  }
+  .topnav a[aria-current='page']::after {
+    left: 10px;
+    right: 10px;
+    bottom: 0;
   }
   .brand-sub {
     display: none;
   }
-  .menu-btn {
-    display: inline-flex;
-    align-items: center;
-  }
-  .nav-right {
-    display: none;
-    width: 100%;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    padding: 8px 0 14px;
-    border-top: 1px solid var(--border);
-    margin-top: 8px;
-  }
-  .nav-right.open {
-    display: flex;
-  }
-  .nav-link {
-    padding: 13px 2px;
-    border-bottom: 1px solid var(--border);
-    font-size: var(--fs-md);
-  }
-  .nav-link.active::after {
-    display: none;
-  }
-  .nav-right .btn {
-    margin-top: 14px;
+  .server-pill {
+    font-size: 12px;
   }
   .hero {
-    padding: 36px 0 38px;
+    padding-top: 18px;
+    padding-bottom: 22px;
+    gap: 16px;
   }
   h1 {
-    font-size: 32px;
+    font-size: 28px;
+    margin-bottom: 10px;
   }
   .hero-copy {
     font-size: var(--fs-md);
+    line-height: 1.55;
+  }
+  .hero-actions {
+    margin-top: 16px;
+    gap: 14px;
+  }
+  .hero-note {
+    margin-top: 14px;
+    padding-top: 10px;
+  }
+  .preview-card {
+    padding: 14px 16px;
   }
   .pad {
-    padding: 38px 0 42px;
+    padding-top: 22px;
+    padding-bottom: 24px;
   }
   .section-title {
-    font-size: 22px;
+    font-size: 20px;
+    margin-bottom: 12px;
+  }
+  .section-head {
+    margin-bottom: 12px;
   }
   .step-grid,
-  .support-grid,
-  .info-grid {
-    grid-template-columns: 1fr;
+  .info-grid,
+  .guide-list {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
   }
   .step {
-    padding: 20px;
+    padding: 12px 14px;
   }
   .step + .step {
     border-left: 0;
     border-top: 1px solid var(--border);
   }
-  .guide-list {
-    grid-template-columns: 1fr;
+  .step h3 {
+    margin: 4px 0 3px;
   }
-  .guide-item,
+  .guide-item {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+    padding: 12px 0;
+  }
   .guide-item + .guide-item {
     border-left: 0;
     padding-left: 0;
-  }
-  .guide-item + .guide-item {
     border-top: 1px solid var(--border);
-    margin-top: 18px;
   }
-  .final-cta,
-  .footer-inner {
-    flex-direction: column;
-    align-items: flex-start;
+  .guide-ico {
+    width: 28px;
+    height: 28px;
+    margin-bottom: 0;
+  }
+  .guide-item h3 {
+    margin: 2px 0;
+  }
+  .photo-retake {
+    margin-top: 12px;
+    padding: 12px 14px;
+  }
+  .info {
+    padding: 14px 16px;
+  }
+  .info-grid {
+    gap: 12px;
+  }
+  .final-cta {
+    padding-top: 20px;
+    padding-bottom: 24px;
   }
   .final-cta .btn {
     width: 100%;
   }
-  .footer-note {
-    text-align: left;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-delay: 0s !important;
-    transition-duration: 0.01ms !important;
-    transition-delay: 0s !important;
-  }
-  .hero-in,
-  .reveal {
-    opacity: 1;
-    transform: none;
-  }
-  .step-grid::before {
-    width: 100%;
+  .skip-link,
+  .topnav a,
+  .btn,
+  .arrow,
+  .text-link {
+    transition: none;
   }
 }
 </style>
