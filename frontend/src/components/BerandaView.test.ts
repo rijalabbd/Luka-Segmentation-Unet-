@@ -90,41 +90,64 @@ describe('BerandaView (H1)', () => {
     expect(wrapper.find('.server-pill').text()).toContain('Server tidak terhubung')
   })
 
-  it('(b) teks tampak bebas istilah terlarang dan disclaimer diagnosis hanya di catatan hero serta Batasan', async () => {
+  it('(b) seluruh teks termasuk 4 slide HeroFlow bebas istilah terlarang dan disclaimer diagnosis tetap terbatasi', async () => {
     const { wrapper } = await mountH1()
-    const visibleText = wrapper.text()
+    const stepButtons = wrapper.findAll('.hf-step-btn')
+    expect(stepButtons).toHaveLength(4)
 
-    expect(visibleText).not.toMatch(FORBIDDEN_TERMS)
+    for (const btn of stepButtons) {
+      await btn.trigger('click')
+      await flushPromises()
+      const text = wrapper.text()
+      expect(text).not.toMatch(FORBIDDEN_TERMS)
+      const diagnosisMatches = text.match(/diagnosis/gi) ?? []
+      expect(diagnosisMatches).toHaveLength(2)
+    }
 
-    const diagnosisMatches = visibleText.match(/diagnosis/gi) ?? []
-    expect(diagnosisMatches).toHaveLength(2)
     expect(wrapper.find('.hero-note').text()).toContain('bukan diagnosis')
     expect(wrapper.find('#batasan').text()).toContain('Bukan alat diagnosis')
     expect(wrapper.find('.site-footer').text()).toBe('WoundAI · Pemantauan ulkus kusta')
   })
 
-  it('(c & d) kartu pratinjau memakai label TREN_LABELS, format 1 desimal AreaComparisonBars, dan tanpa kontrol interaktif', async () => {
+  it('(c & d) HeroFlow interaktif: berpindah 4 slide, memakai TREN_LABELS, format H4/H5, dan tombol Jeda/Putar', async () => {
     const { wrapper } = await mountH1()
 
-    const preview = wrapper.find('.preview-card')
-    expect(preview.exists()).toBe(true)
-    expect(preview.attributes('aria-label')).toContain('luka mengecil 30%')
-    expect(preview.text()).toContain(TREN_LABELS.menurun)
-    expect(preview.text()).toContain('Luka mengecil 30% sejak kunjungan pertama')
+    const card = wrapper.find('.hf-card')
+    expect(card.exists()).toBe(true)
+    expect(card.find('.hf-num').text()).toBe('01')
+    expect(card.find('.hf-slide-title').text()).toBe('Foto luka')
 
-    const barValues = preview.findAll('.bar-val').map((el) => el.text())
+    const stepButtons = wrapper.findAll('.hf-step-btn')
+
+    await stepButtons[2]?.trigger('click')
+    await flushPromises()
+    expect(card.find('.hf-num').text()).toBe('03')
+    expect(card.text()).toContain(TREN_LABELS.menurun)
+    expect(card.text()).toContain('Luka mengecil 30% sejak kunjungan pertama')
+    const barValues = card.findAll('.bar-val').map((el) => el.text())
     expect(barValues).toEqual([
       formatComparisonArea(5.0, '%'),
       formatComparisonArea(3.5, '%'),
     ])
-    expect(wrapper.find('.preview-caption').text()).toBe('Contoh tampilan, bukan data pasien')
 
-    expect(preview.findAll('button')).toHaveLength(0)
-    expect(preview.findAll('a')).toHaveLength(0)
-    expect(preview.findAll('[tabindex]')).toHaveLength(0)
+    await stepButtons[3]?.trigger('click')
+    await flushPromises()
+    expect(card.find('.hf-num').text()).toBe('04')
+    expect(card.text()).toContain('Catatan tenaga kesehatan')
+    expect(card.text()).toContain('Penjelasan untuk pasien')
+
+    const toggle = wrapper.find('.hf-toggle')
+    expect(toggle.attributes('aria-pressed')).toBe('false')
+    expect(toggle.text()).toContain('Jeda')
+    await toggle.trigger('click')
+    await flushPromises()
+    expect(toggle.attributes('aria-pressed')).toBe('true')
+    expect(toggle.text()).toContain('Putar')
+
+    expect(wrapper.find('.hf-caption').text()).toBe('Contoh tampilan · bukan data pasien')
   })
 
-  it('(e) kalimat privasi menyebut penyimpanan lokal serta pengiriman angka ke Gemini tanpa foto atau identitas', async () => {
+  it('(e) bagian privasi menyebut penyimpanan lokal serta pengiriman angka ke Gemini tanpa foto atau identitas', async () => {
     const { wrapper } = await mountH1()
     const privacyText = wrapper.find('#batasan').text()
 
