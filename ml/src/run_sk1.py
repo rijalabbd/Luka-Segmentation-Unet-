@@ -27,14 +27,18 @@ def main() -> None:
         type=Path,
         default=Path("ml/data/splits/split_v2.json"),
     )
+    parser.add_argument("--epochs", type=int, default=40)
+    parser.add_argument("--limit-samples", type=int, default=0)
+    parser.add_argument("--seeds", nargs="+", type=int, default=SEEDS)
+    parser.add_argument("--save-optimizer", action="store_true", default=False)
     args = parser.parse_args()
 
     train_script = Path(__file__).resolve().parent / "train.py"
-    total = len(SK1_MATRIX) * len(SEEDS)
+    total = len(SK1_MATRIX) * len(args.seeds)
     done = skipped = 0
 
     for idx, ((arch, norm), seed) in enumerate(
-        ((cfg, s) for cfg in SK1_MATRIX for s in SEEDS), start=1
+        ((cfg, s) for cfg in SK1_MATRIX for s in args.seeds), start=1
     ):
         run_dir = args.out_dir / f"{arch}_{norm}_seed{seed}"
         if (run_dir / "result.json").exists():
@@ -58,9 +62,15 @@ def main() -> None:
             str(args.split_file),
             "--dataset-dir",
             str(args.dataset_dir),
+            "--epochs",
+            str(args.epochs),
+            "--limit-samples",
+            str(args.limit_samples),
             "--out",
             str(run_dir),
         ]
+        if args.save_optimizer:
+            cmd.append("--save-optimizer")
         subprocess.run(cmd, check=True)
         done += 1
 

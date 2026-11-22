@@ -49,32 +49,32 @@ def build_notebook() -> Dict:
             "# WoundAI — SK-1 Ablation Matrix Training (Colab Standalone)\n\n"
             "Prasyarat di Google Drive sebelum Run All:\n"
             "- Unggah arsip dataset (berisi folder `Images/` dan `Wound_Masks/`) ke `MyDrive/woundai/dataset.zip`.\n"
-            "- Hasil per run akan disimpan otomatis ke `MyDrive/woundai/experiments/` (aman dilanjutkan bila sesi terputus)."
+            "- Hasil disimpan ke `MyDrive/woundai/experiments_quick/` (`QUICK = True`) atau `MyDrive/woundai/experiments/` (`QUICK = False`)."
         )
     )
 
     cells.append(
         _code_cell(
-            "import torch, sys\n"
-            "!nvidia-smi\n"
-            "print('Python:', sys.version.split()[0])\n"
-            "print('PyTorch:', torch.__version__, '| CUDA:', torch.cuda.is_available())\n"
-            "if torch.cuda.is_available():\n"
-            "    print('GPU:', torch.cuda.get_device_name(0))\n"
-            "else:\n"
-            "    raise RuntimeError('Aktifkan GPU runtime di Colab (Runtime -> Change runtime type -> T4 GPU).')"
+            "# Ubah ke False untuk menjalankan matriks SK-1 penuh (15 run, 3 seed)\n"
+            "QUICK = True"
         )
     )
 
     cells.append(
         _code_cell(
             "from pathlib import Path\n"
-            "import os, zipfile\n"
+            "import os, sys, zipfile\n"
+            "import torch\n"
             "from google.colab import drive\n\n"
+            "print('Python:', sys.version.split()[0])\n"
+            "print('PyTorch:', torch.__version__, '| CUDA:', torch.version.cuda, '| Available:', torch.cuda.is_available())\n"
+            "if not torch.cuda.is_available():\n"
+            "    raise RuntimeError('GPU CUDA tidak aktif. Aktifkan via Runtime -> Change runtime type -> GPU.')\n"
+            "print('GPU:', torch.cuda.get_device_name(0))\n\n"
             "drive.mount('/content/drive')\n"
             "DRIVE_ROOT = Path('/content/drive/MyDrive/woundai')\n"
             "ZIP_PATH = DRIVE_ROOT / 'dataset.zip'\n"
-            "EXP_DIR = DRIVE_ROOT / 'experiments'\n"
+            "EXP_DIR = DRIVE_ROOT / ('experiments_quick' if QUICK else 'experiments')\n"
             "EXP_DIR.mkdir(parents=True, exist_ok=True)\n\n"
             "if not ZIP_PATH.exists():\n"
             "    raise FileNotFoundError(\n"
@@ -89,12 +89,16 @@ def build_notebook() -> Dict:
             "        zf.extractall(EXTRACT_ROOT)\n"
             "    candidates = [p.parent for p in EXTRACT_ROOT.rglob('Wound_Masks') if (p.parent / 'Images').is_dir()]\n"
             "if not candidates:\n"
-            "    raise FileNotFoundError(f'Folder Images/ dan Wound_Masks/ tidak ditemukan di dalam {EXTRACT_ROOT}')\n"
+            "    raise FileNotFoundError(f'Folder Images/ dan Wound_Masks/ tidak ditemukan setelah ekstraksi ke {EXTRACT_ROOT}.')\n"
             "DATASET_DIR = candidates[0]\n"
+            "n_images = sum(1 for p in (DATASET_DIR / 'Images').rglob('*') if p.is_file() and p.suffix.lower() in {'.jpg', '.jpeg', '.png'})\n"
+            "n_masks = sum(1 for p in (DATASET_DIR / 'Wound_Masks').rglob('*.png') if p.is_file())\n"
+            "if n_images != 141 or n_masks != 141:\n"
+            "    raise RuntimeError(f'Dataset tidak valid: ditemukan {n_images} citra dan {n_masks} mask (harus tepat 141 citra + 141 mask).')\n\n"
             "os.environ['WOUNDAI_DATASET_DIR'] = str(DATASET_DIR)\n"
             "os.environ['WOUNDAI_EXP_DIR'] = str(EXP_DIR)\n"
-            "print('Dataset siap:', DATASET_DIR, '| Masks:', len(list((DATASET_DIR / 'Wound_Masks').rglob('*.png'))))\n"
-            "print('Experiments dir:', EXP_DIR)"
+            "print(f'Dataset terverifikasi: {DATASET_DIR} ({n_images} citra, {n_masks} mask)')\n"
+            "print('Mode:', 'QUICK (2 epoch, 8 sampel, 1 seed)' if QUICK else 'FULL SK-1 (40 epoch, 3 seed)', '| Output:', EXP_DIR)"
         )
     )
 
@@ -112,11 +116,13 @@ def build_notebook() -> Dict:
 
     cells.append(
         _code_cell(
-            "!python ml/src/run_sk1.py \\\n"
+            "run_flags = '--epochs 2 --limit-samples 8 --seeds 42' if QUICK else '--epochs 40 --limit-samples 0 --seeds 42 123 2024'\n"
+            "!python -u ml/src/run_sk1.py \\\n"
             "  --dataset-dir \"$WOUNDAI_DATASET_DIR\" \\\n"
             "  --out-dir \"$WOUNDAI_EXP_DIR\" \\\n"
             "  --split v2 \\\n"
-            "  --split-file ml/data/splits/split_v2.json"
+            "  --split-file ml/data/splits/split_v2.json \\\n"
+            "  {run_flags}"
         )
     )
 

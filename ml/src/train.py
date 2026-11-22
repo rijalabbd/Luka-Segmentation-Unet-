@@ -174,16 +174,17 @@ def _train_once(
             best_epoch = epoch
             patience_counter = 0
             marker = " [BEST]"
-            torch.save(
-                {
-                    "epoch": epoch,
-                    "model_state_dict": model.state_dict(),
-                    "optimizer_state_dict": optimizer.state_dict(),
-                    "val_dice": v_dice,
-                    "val_iou": v_iou,
-                },
-                best_pth,
-            )
+            if args.save_optimizer:
+                torch.save(
+                    {
+                        "epoch": epoch,
+                        "model_state_dict": model.state_dict(),
+                        "optimizer_state_dict": optimizer.state_dict(),
+                        "val_dice": v_dice,
+                        "val_iou": v_iou,
+                    },
+                    best_pth,
+                )
             torch.save(model.state_dict(), best_weights_pth)
         else:
             patience_counter += 1
@@ -259,9 +260,10 @@ def main() -> None:
     parser.add_argument("--split-file", type=Path, default=DEFAULT_SPLIT_V2)
     parser.add_argument("--v1-metadata", type=Path, default=DEFAULT_V1_METADATA)
     parser.add_argument("--batch-size", type=int, default=8)
-    parser.add_argument("--max-epochs", type=int, default=40)
+    parser.add_argument("--max-epochs", "--epochs", dest="max_epochs", type=int, default=40)
     parser.add_argument("--patience", type=int, default=15)
     parser.add_argument("--limit-samples", type=int, default=0)
+    parser.add_argument("--save-optimizer", action="store_true", default=False)
     args = parser.parse_args()
 
     out_dir = Path(args.out)
