@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 from pathlib import Path
 import random
@@ -10,6 +11,9 @@ import re
 
 DEFAULT_SPLIT_JSON = Path(__file__).resolve().parent / "split_v2.json"
 DEFAULT_DATASET_DIR = Path(r"C:\kuliah\projek akhir\luka proto\dataset")
+DEFAULT_INVENTORY_CSV = (
+    Path(__file__).resolve().parents[2] / "reports" / "dataset_inventory_per_image.csv"
+)
 EXPECTED_TEST_PATIENTS = {
     "Patient_10",
     "Patient_15",
@@ -34,10 +38,45 @@ def reconstruct_split_v1(all_patients: list[str], seed: int = 42) -> dict[str, s
     }
 
 
+def mask_path_for(masks_root: Path, img_id: str) -> Path | None:
+    match = re.match(r"^P(\d+)", img_id)
+    if not match:
+        return None
+    return masks_root / f"Patient_{match.group(1)}" / f"{img_id}.png"
+
+
+def load_val_small_images(
+    val_images: list[str], masks_root: Path, inventory_csv: Path
+) -> list[tuple[str, float]]:
+    if inventory_csv.is_file():
+        with inventory_csv.open("r", encoding="utf-8-sig", newline="") as f:
+            areas = {r["image_id"]: float(r["area_pct_256"]) for r in csv.DictReader(f)}
+        return [(img, areas[img]) for img in val_images if img in areas and areas[img] < 2.0]
+
+    # Fallback langsung ke mask jika CSV inventaris (di-gitignore) tidak tersedia
+    import numpy as np
+    from PIL import Image, ImageOps
+
+    small: list[tuple[str, float]] = []
+    for img_id in val_images:
+        mpath = mask_path_for(masks_root, img_id)
+        if mpath is None or not mpath.is_file():
+            continue
+        with Image.open(mpath) as m_img:
+            m_256 = ImageOps.exif_transpose(m_img).convert("L").resize(
+                (256, 256), resample=Image.Resampling.NEAREST
+            )
+            pct = float((np.asarray(m_256, dtype=np.uint8) > 127).sum()) / 65536.0 * 100.0
+        if pct < 2.0:
+            small.append((img_id, pct))
+    return small
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Verify split_v2.json invariants.")
     parser.add_argument("--split-json", type=Path, default=DEFAULT_SPLIT_JSON)
     parser.add_argument("--dataset-dir", type=Path, default=DEFAULT_DATASET_DIR)
+    parser.add_argument("--inventory-csv", type=Path, default=DEFAULT_INVENTORY_CSV)
     args = parser.parse_args()
 
     data = json.loads(args.split_json.read_text(encoding="utf-8"))
@@ -57,14 +96,13 @@ def main() -> int:
     masks_root = args.dataset_dir / "Wound_Masks"
     missing_masks: list[str] = []
     for img_id in all_imgs_flat:
-        match = re.match(r"^P(\d+)", img_id)
-        if not match or not (masks_root / f"Patient_{match.group(1)}" / f"{img_id}.png").is_file():
+        mpath = mask_path_for(masks_root, img_id)
+        if mpath is None or not mpath.is_file():
             missing_masks.append(img_id)
 
     v1 = reconstruct_split_v1(list(set(all_pats_flat)), seed=int(data.get("seed", 42)))
-    moved_from_val = {m["patient_id"] for m in data.get("moved", []) if m.get("from") == "val"}
-    val_literal_same = pat_sets["val"] == v1["val"]
-    val_preserved = pat_sets["val"] == (v1["val"] - moved_from_val)
+    expected_val_v2 = (v1["val"] - {"Patient_15"}) | {"Patient_7"}
+    val_small = load_val_small_images(img_lists["val"], masks_root, args.inventory_csv)
 
     checks = [
         ("disjoint_patients", len(overlaps) == 0, f"overlap={sorted(overlaps)}"),
@@ -81,8 +119,13 @@ def main() -> int:
         ("exact_8_test_patients", pat_sets["test"] == EXPECTED_TEST_PATIENTS, f"count={len(pat_sets['test'])}"),
         (
             "val_unchanged_except_moved",
-            val_preserved,
-            f"literal_same_as_v1={val_literal_same} (dipindah_dari_val={sorted(moved_from_val)}, val_v2={len(pat_sets['val'])})",
+            pat_sets["val"] == expected_val_v2,
+            f"val_v2={sorted(pat_sets['val'], key=lambda p: int(p.split('_')[1]))}",
+        ),
+        (
+            "val_has_small_wound_lt_2pct",
+            len(val_small) >= 1,
+            f"count={len(val_small)}, examples={[f'{k}({v:.2f}%)' for k, v in val_small]}",
         ),
     ]
 

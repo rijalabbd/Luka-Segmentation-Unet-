@@ -1,7 +1,7 @@
 {
   "version": "v2",
   "seed": 42,
-  "derived_from": "split_v1 + P15,P18 ke test",
+  "derived_from": "split_v1 + P15,P18 ke test; P7 ke val",
   "created": "2026-11-22",
   "train": {
     "patients": [
@@ -10,7 +10,6 @@
       "Patient_4",
       "Patient_5",
       "Patient_6",
-      "Patient_7",
       "Patient_9",
       "Patient_11",
       "Patient_12",
@@ -53,8 +52,6 @@
       "P6T_5",
       "P6T_6",
       "P6T_7",
-      "P7T_1",
-      "P7T_2",
       "P9T_1",
       "P9T_2",
       "P9T_3",
@@ -134,6 +131,7 @@
   "val": {
     "patients": [
       "Patient_1",
+      "Patient_7",
       "Patient_8",
       "Patient_14",
       "Patient_21",
@@ -142,6 +140,8 @@
     "images": [
       "P1_T1",
       "P1_T2",
+      "P7T_1",
+      "P7T_2",
       "P8T_1",
       "P8T_2",
       "P8T_3",
@@ -205,12 +205,20 @@
     {
       "patient_id": "Patient_15",
       "from": "val",
-      "to": "test"
+      "to": "test",
+      "reason": "menambah pasien berpenggaris penuh ke test set untuk uji kalibrasi SK-2d"
     },
     {
       "patient_id": "Patient_18",
       "from": "train",
-      "to": "test"
+      "to": "test",
+      "reason": "menambah pasien berpenggaris penuh ke test set untuk uji kalibrasi SK-2d"
+    },
+    {
+      "patient_id": "Patient_7",
+      "from": "train",
+      "to": "val",
+      "reason": "mengembalikan jumlah pasien val (6 pasien/20 citra) dan menambah cakupan luka kecil <2% di val (P7T_1=0.73%)"
     }
   ]
 }
