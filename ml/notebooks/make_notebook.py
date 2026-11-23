@@ -116,13 +116,16 @@ def build_notebook() -> Dict:
 
     cells.append(
         _code_cell(
-            "run_flags = '--epochs 2 --limit-samples 8 --seeds 42' if QUICK else '--epochs 40 --limit-samples 0 --seeds 42 123 2024'\n"
-            "!python -u ml/src/run_sk1.py \\\n"
-            "  --dataset-dir \"$WOUNDAI_DATASET_DIR\" \\\n"
-            "  --out-dir \"$WOUNDAI_EXP_DIR\" \\\n"
-            "  --split v2 \\\n"
-            "  --split-file ml/data/splits/split_v2.json \\\n"
-            "  {run_flags}"
+            "import os, subprocess, sys\n"
+            "extra_args = ['--epochs', '2', '--limit-samples', '8', '--seeds', '42'] if QUICK else ['--epochs', '40', '--limit-samples', '0', '--seeds', '42', '123', '2024']\n"
+            "subprocess.run([\n"
+            "    sys.executable, '-u', 'ml/src/run_sk1.py',\n"
+            "    '--dataset-dir', os.environ['WOUNDAI_DATASET_DIR'],\n"
+            "    '--out-dir', os.environ['WOUNDAI_EXP_DIR'],\n"
+            "    '--split', 'v2',\n"
+            "    '--split-file', 'ml/data/splits/split_v2.json',\n"
+            "    *extra_args,\n"
+            "], check=True)"
         )
     )
 
