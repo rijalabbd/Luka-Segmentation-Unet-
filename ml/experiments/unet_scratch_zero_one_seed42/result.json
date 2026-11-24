@@ -1,0 +1,40 @@
+{
+  "arch": "unet_scratch",
+  "norm": "zero_one",
+  "seed": 42,
+  "split": "v2",
+  "parameters": 7763041,
+  "batch_size": 8,
+  "best_epoch": 39,
+  "epochs_ran": 40,
+  "best_val_dice": 0.648201937714551,
+  "test_metrics": {
+    "test_samples": 27,
+    "mean_dice": 0.5320369820304665,
+    "std_dice": 0.3200331536361914,
+    "median_dice": 0.6111924996472385,
+    "mean_iou": 0.42542435830518116,
+    "std_iou": 0.2918183244683458,
+    "median_iou": 0.44008438897315844,
+    "mean_precision": 0.536095109419555,
+    "std_precision": 0.3479836486627921,
+    "mean_recall": 0.6264646851008704,
+    "std_recall": 0.3258774404528873,
+    "mean_relative_area_error": 1.3017708546711637,
+    "median_relative_area_error": 0.29026266914300874,
+    "mean_inference_time_ms": 5.592358814839018,
+    "median_inference_time_ms": 3.0808729998170747
+  },
+  "data_meta": {
+    "train_samples": 94,
+    "val_samples": 20,
+    "test_samples": 27
+  },
+  "duration_sec": 793.0559012819997,
+  "pytorch_version": "2.14.1+cu130",
+  "cuda_version": "13.0",
+  "driver_version": "580.82.07",
+  "gpu_name": "NVIDIA L4",
+  "peak_vram_mb": 874.61865234375,
+  "threshold": 0.5
+}
