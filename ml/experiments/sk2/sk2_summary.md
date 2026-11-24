@@ -117,3 +117,131 @@ Logika luas relatif, PAC, dan klasifikasi tren diimpor langsung dari `backend/ap
 | 1.1 | 13 | 14.14 pp | 2.66 pp | 4/13 | 19.57 ± 5.23 pp | 3.33 ± 0.58/13 |
 | 1.2 | 12 | 28.81 pp | 5.18 pp | 3/12 | 32.49 ± 3.62 pp | 2.67 ± 0.58/12 |
 | 1.3 | 11 | 37.21 pp | 4.02 pp | 3/11 | 40.57 ± 3.66 pp | 2.67 ± 0.58/11 |
+
+---
+
+## SK-2d — Kalibrasi Penggaris & Perbandingan PAC Relatif vs `cm²` (`seed2024`, `n=3` Pasangan)
+
+- Logika kalibrasi dan PAC longitudinal diimpor langsung dari `backend/app/services/calibration.py` (`compute_and_validate_calibration`) dan `backend/app/services/pac.py` (`calculate_relative_area`, `evaluate_visit_longitudinal`).
+- Karena hanya `n=3` pasangan (`P15, P17, P18`), tidak dihitung *p-value*.
+
+### Bagian A — Verifikasi Titik Penggaris (`sk2d_check_<citra>.png`)
+
+| Citra | Resolusi (px) | Jarak (cm) | Δpx | px/cm | Figur Zoom |
+|:------|:-------------:|-----------:|----:|------:|:-----------|
+| `P15T_1` | 640×853 | 3 | 143.20 | 47.73 | `sk2d_check_P15T_1.png` |
+| `P15T_2` | 480×640 | 3 | 106.65 | 35.55 | `sk2d_check_P15T_2.png` |
+| `P17T_1` | 640×808 | 4 | 152.24 | 38.06 | `sk2d_check_P17T_1.png` |
+| `P17T_2` | 640×853 | 2 | 140.02 | 70.01 | `sk2d_check_P17T_2.png` |
+| `P18T_1` | 640×853 | 1 | 55.45 | 55.45 | `sk2d_check_P18T_1.png` |
+| `P18T_2` | 640×853 | 1 | 57.88 | 57.88 | `sk2d_check_P18T_2.png` |
+
+| Pasien | Res T1 → T2 | px/cm T1 | px/cm T2 | Rasio T2/T1 (Mentah) | Faktor Res (`√(W·H)`) | Rasio T2/T1 (Disesuaikan) | Rasio Adj (`diag`) | Status Rentang `0.87–1.15` |
+|:-------|:------------:|---------:|---------:|---------------------:|----------------------:|--------------------------:|-------------------:|:---------------------------|
+| `Patient_15` | 640x853 → 480x640 | 47.73 | 35.55 | 0.7448 | 0.7501 | 0.9929 | 0.9928 | Dalam rentang (mentah <0.87 krn resolusi 0.75×) |
+| `Patient_17` | 640x808 → 640x853 | 38.06 | 70.01 | 1.8394 | 1.0275 | 1.7903 | 1.7780 | **DITANDAI (di luar rentang)** |
+| `Patient_18` | 640x853 → 640x853 | 55.45 | 57.88 | 1.0437 | 1.0000 | 1.0437 | 1.0437 | Dalam rentang |
+
+### Bagian B1 — Luas Per Citra (`%` dan `cm²`, GT vs AI `seed2024`)
+
+| Citra | Dice | Luas GT (%) | Luas AI (%) | RAE (%) | Luas GT (cm²) | Luas AI (cm²) | RAE (cm²) |
+|:------|-----:|------------:|------------:|--------:|--------------:|--------------:|----------:|
+| `P15T_1` | 0.7268 | 5.75% | 9.31% | 0.6182 | 13.78 | 22.30 | 0.6183 |
+| `P15T_2` | 0.7833 | 2.40% | 3.74% | 0.5533 | 5.85 | 9.08 | 0.5521 |
+| `P17T_1` | 0.6390 | 5.05% | 10.47% | 1.0713 | 18.04 | 37.37 | 1.0715 |
+| `P17T_2` | 0.7875 | 4.83% | 6.31% | 0.3049 | 5.38 | 7.03 | 0.3067 |
+| `P18T_1` | 0.7900 | 15.26% | 11.84% | 0.2240 | 27.08 | 21.02 | 0.2238 |
+| `P18T_2` | 0.4502 | 5.86% | 7.00% | 0.1957 | 9.54 | 11.41 | 0.1960 |
+
+### Bagian B2 — Perbandingan PAC & Status Tren Per Pasangan (`T1` vs `T2`)
+
+| Pasien | PAC Rel GT | PAC Rel AI | ΔPAC Rel | Tren Rel (GT / AI / Cocok) | PAC cm² GT | PAC cm² AI | ΔPAC cm² | Tren cm² (GT / AI / Cocok) |
+|:-------|-----------:|-----------:|---------:|:--------------------------:|-----------:|-----------:|---------:|:--------------------------:|
+| `Patient_15` | +58.19% | +59.86% | +1.67 pp | `menurun` / `menurun` / Ya | +57.55% | +59.28% | +1.73 pp | `menurun` / `menurun` / Ya |
+| `Patient_17` | +4.35% | +39.74% | +35.39 pp | `stabil` / `menurun` / Tidak | +70.18% | +81.19% | +11.01 pp | `menurun` / `menurun` / Ya |
+| `Patient_18` | +61.62% | +40.86% | -20.76 pp | `menurun` / `menurun` / Ya | +64.77% | +45.72% | -19.05 pp | `menurun` / `menurun` / Ya |
+
+### Bagian B3 — Simulasi Perubahan Jarak Kamera Hanya pada `T2` (`k ∈ {0.8, 0.9, 1.1, 1.2}`)
+
+| k | Pasien | Δpx_k / Δpx_1 | Dikeluarkan (Alasan) | PAC Rel AI (Δ vs k=1) | Tren Rel | PAC cm² AI (Δ vs k=1) | Tren cm² |
+|--:|:-------|--------------:|:---------------------|----------------------:|:--------:|----------------------:|:--------:|
+| 0.8 | `Patient_15` | 0.8000 | Tidak | +64.70% (+4.84 pp) | `menurun` | +44.04% (-15.24 pp) | `menurun` |
+| 0.8 | `Patient_17` | 0.8000 | Tidak | +49.46% (+9.72 pp) | `menurun` | +75.35% (-5.84 pp) | `menurun` |
+| 0.8 | `Patient_18` | 0.8000 | Tidak | +54.47% (+13.61 pp) | `menurun` | +34.68% (-11.04 pp) | `menurun` |
+| 0.9 | `Patient_15` | 0.9000 | Tidak | +62.55% (+2.69 pp) | `menurun` | +53.09% (-6.19 pp) | `menurun` |
+| 0.9 | `Patient_17` | 0.9000 | Tidak | +37.54% (-2.20 pp) | `menurun` | +75.94% (-5.25 pp) | `menurun` |
+| 0.9 | `Patient_18` | 0.9000 | Tidak | +50.38% (+9.52 pp) | `menurun` | +43.77% (-1.95 pp) | `menurun` |
+| 1.1 | `Patient_15` | 1.1000 | **Ya** (`ruler_out_of_bounds`) | +52.57% (-7.29 pp) | `menurun` | N/A (kalibrasi ditolak) | N/A |
+| 1.1 | `Patient_17` | 1.1000 | **Ya** (`gt_clipped`) | +32.29% (-7.45 pp) | `menurun` | +82.55% (+1.36 pp) | `menurun` |
+| 1.1 | `Patient_18` | 1.1000 | **Ya** (`gt_clipped;ruler_out_of_bounds`) | +38.12% (-2.74 pp) | `menurun` | N/A (kalibrasi ditolak) | N/A |
+| 1.2 | `Patient_15` | 1.2000 | **Ya** (`ruler_out_of_bounds`) | +48.88% (-10.98 pp) | `menurun` | N/A (kalibrasi ditolak) | N/A |
+| 1.2 | `Patient_17` | 1.2000 | **Ya** (`gt_clipped;ruler_out_of_bounds`) | +27.06% (-12.68 pp) | `menurun` | N/A (kalibrasi ditolak) | N/A |
+| 1.2 | `Patient_18` | 1.2000 | **Ya** (`gt_clipped;ruler_out_of_bounds`) | +25.24% (-15.62 pp) | `menurun` | N/A (kalibrasi ditolak) | N/A |
+
+### Bagian B4 — Sensitivitas Klik Penggaris (Jitter Gaussian `1000` Draw, Masker AI Tetap)
+
+| σ (px) | Pasien | Ditolak Backend (T1 / T2 / Pair) | Luas T1 cm² Median (2.5–97.5%) | Luas T2 cm² Median (2.5–97.5%) | PAC cm² Median (2.5–97.5%) | Tren Berubah |
+|-------:|:-------|:--------------------------------:|-------------------------------:|-------------------------------:|---------------------------:|-------------:|
+| 1.0 | `Patient_15` | 0 / 0 / 0 | 22.29 (21.47–23.18) | 9.06 (8.65–9.55) | +59.33% (+56.78–+61.75%) | 0/1000 |
+| 1.0 | `Patient_17` | 0 / 0 / 0 | 37.35 (36.03–38.62) | 7.03 (6.76–7.29) | +81.17% (+80.12–+82.20%) | 0/1000 |
+| 1.0 | `Patient_18` | 0 / 0 / 0 | 20.98 (19.12–23.17) | 11.42 (10.50–12.55) | +45.45% (+37.99–+52.44%) | 0/1000 |
+| 2.0 | `Patient_15` | 0 / 0 / 0 | 22.30 (20.76–24.14) | 9.09 (8.20–10.15) | +59.25% (+53.64–+64.14%) | 0/1000 |
+| 2.0 | `Patient_17` | 0 / 0 / 0 | 37.29 (34.67–40.16) | 7.00 (6.47–7.65) | +81.25% (+79.01–+83.23%) | 0/1000 |
+| 2.0 | `Patient_18` | 0 / 0 / 0 | 21.06 (17.37–25.89) | 11.29 (9.43–14.03) | +46.47% (+28.59–+59.40%) | 0/1000 |
+
+---
+
+## Cek Tambahan SK-2c
+
+### C1 — Subset Citra Non-Terpotong di Semua `k` (`n=19`, Dikeluarkan `n=8`: P10T_4, P16T_1, P16T_5, P17T_2, P18T_1, P18T_2, P23T_1, P25T_4)
+
+| k | n_subset | Dice s2024 | Median RAE s2024 | Mean RAE s2024 | Dice (3-seed) | Median RAE (3-seed) | Mean RAE (3-seed) |
+|--:|---------:|-----------:|-----------------:|---------------:|--------------:|--------------------:|------------------:|
+| 0.7 | 19 | 0.6182 | 0.8305 | 4.2729 | 0.6225 ± 0.0297 | 0.6460 ± 0.2910 | 3.7262 ± 1.1110 |
+| 0.8 | 19 | 0.6282 | 0.7341 | 4.6997 | 0.6476 ± 0.0545 | 0.5631 ± 0.2854 | 3.6110 ± 1.6143 |
+| 0.9 | 19 | 0.6514 | 0.7074 | 3.7471 | 0.6639 ± 0.0488 | 0.6036 ± 0.1964 | 3.0814 ± 1.3543 |
+| 1.0 | 19 | 0.6755 | 0.5533 | 1.9110 | 0.6900 ± 0.0500 | 0.4674 ± 0.2301 | 1.9970 ± 0.8087 |
+| 1.1 | 19 | 0.7017 | 0.5090 | 1.5940 | 0.7029 ± 0.0454 | 0.4160 ± 0.2404 | 1.6143 ± 0.4992 |
+| 1.2 | 19 | 0.7094 | 0.3218 | 1.2347 | 0.7106 ± 0.0333 | 0.3384 ± 0.1637 | 1.3156 ± 0.3988 |
+| 1.3 | 19 | 0.7334 | 0.2548 | 0.8804 | 0.7185 ± 0.0326 | 0.2621 ± 0.0990 | 1.1093 ± 0.4102 |
+
+### C2 — Piksel Prediksi pada Area Padding saat `k < 1` (`27` Citra)
+
+| k | Seed / Ringkasan | Citra dgn FP Pad | Pad / Total Pred (%) | Mean Prop/Citra (%) | Dice (Sebelum → Sesudah Buang Pad) | Median RAE (Sebelum → Sesudah) |
+|--:|:-----------------|:---------------:|---------------------:|--------------------:|:------------------------------------|:-------------------------------|
+| 0.7 | `seed2024` | 13/27 | 10.76% (13591/126298) | 9.57% | 0.6004 → 0.6296 (+0.0293) | 0.7627 → 0.5743 |
+| 0.7 | `3-seed` | 14.33 ± 1.53/27 | 9.68 ± 0.99% | 7.55 ± 1.97% | 0.5997 ± 0.0209 → 0.6223 ± 0.0194 | 0.6488 ± 0.2277 → 0.5223 ± 0.1601 |
+| 0.8 | `seed2024` | 12/27 | 3.12% (4553/146145) | 5.24% | 0.6257 → 0.6382 (+0.0125) | 0.4403 → 0.4403 |
+| 0.8 | `3-seed` | 11.33 ± 3.06/27 | 3.06 ± 0.83% | 4.01 ± 1.45% | 0.6341 ± 0.0415 → 0.6448 ± 0.0391 | 0.4558 ± 0.2585 → 0.4652 ± 0.2450 |
+| 0.9 | `seed2024` | 11/27 | 1.28% (2188/171195) | 2.81% | 0.6503 → 0.6572 (+0.0070) | 0.3147 → 0.3133 |
+| 0.9 | `3-seed` | 10.00 ± 2.65/27 | 1.07 ± 0.46% | 2.03 ± 0.88% | 0.6559 ± 0.0385 → 0.6616 ± 0.0381 | 0.3596 ± 0.2329 → 0.3407 ± 0.2294 |
+- Top FP padding `seed2024` pada `k=0.7`: P23T_1 (3614 px / 34.9%), P16T_5 (2385 px / 20.4%), P25T_2 (1837 px / 41.1%).
+- Top FP padding `seed2024` pada `k=0.8`: P22T_2 (902 px / 25.9%), P25T_2 (840 px / 18.4%), P25T_4 (512 px / 25.4%).
+- Top FP padding `seed2024` pada `k=0.9`: P22T_2 (828 px / 23.0%), P25T_4 (381 px / 25.9%), P16T_2 (216 px / 2.1%).
+
+### C3 — Audit Ambang ±5% & Baseline `<1%` pada Pasangan Berubah Tren (`k=0.9` dan `k=1.1`)
+
+- **seed2024, `k=0.9`** (`n=2`): `PAC_GT(1)` dalam ±5 pp batas = 1/2, `A0_GT < 1%` = 1/2, salah satu/keduanya = **2/2**.
+- **seed2024, `k=1.1`** (`n=4`): `PAC_GT(1)` dalam ±5 pp batas = 2/4, `A0_GT < 1%` = 0/4, salah satu/keduanya = **2/4**.
+- **Semua 3 seed, `k=0.9`** (`n=7`): `PAC_GT(1)` dalam ±5 pp batas = 4/7, `A0_GT < 1%` = 1/7, salah satu/keduanya = **5/7**.
+- **Semua 3 seed, `k=1.1`** (`n=10`): `PAC_GT(1)` dalam ±5 pp batas = 5/10, `A0_GT < 1%` = 0/10, salah satu/keduanya = **5/10**.
+
+| k | Seed | Kunjungan | A0_GT (%) | PAC_GT(1) (%) | Jarak ke ±5% (pp) | ≤5 pp dari ±5% | A0_GT < 1% | PAC_AI(1 → k) | Tren AI (1 → k) |
+|--:|-----:|:----------|----------:|--------------:|------------------:|:--------------:|:----------:|--------------:|:----------------|
+| 0.9 | 42 | `P16T_5` | 16.50 | +8.47 | 3.47 | Ya | Tidak | -2.05 → +9.85 | `stabil` → `menurun` |
+| 0.9 | 123 | `P10T_4` | 14.30 | +1.55 | 3.45 | Ya | Tidak | -6.83 → +12.66 | `meningkat` → `menurun` |
+| 0.9 | 123 | `P16T_3` | 16.50 | +12.71 | 7.71 | Tidak | Tidak | +4.49 → +20.80 | `stabil` → `menurun` |
+| 0.9 | 123 | `P16T_5` | 16.50 | +8.47 | 3.47 | Ya | Tidak | -8.79 → +0.87 | `meningkat` → `stabil` |
+| 0.9 | 123 | `P18T_2` | 15.26 | +61.62 | 56.62 | Tidak | Tidak | +3.35 → +17.13 | `stabil` → `menurun` |
+| 0.9 | 2024 | `P10T_4` | 14.30 | +1.55 | 3.45 | Ya | Tidak | -16.59 → +3.04 | `meningkat` → `stabil` |
+| 0.9 | 2024 | `P25T_4` | 0.77 | -48.51 | 43.51 | Tidak | Ya | +22.52 → -87.28 | `menurun` → `meningkat` |
+| 1.1 | 42 | `P16T_2` | 16.50 | +7.91 | 2.90 | Ya | Tidak | +13.17 → -4.78 | `menurun` → `stabil` |
+| 1.1 | 42 | `P16T_3` | 16.50 | +12.71 | 7.71 | Tidak | Tidak | +13.71 → -2.96 | `menurun` → `stabil` |
+| 1.1 | 42 | `P16T_5` | 16.50 | +8.47 | 3.47 | Ya | Tidak | -2.05 → -12.92 | `stabil` → `meningkat` |
+| 1.1 | 123 | `P10T_5` | 14.30 | +28.28 | 23.28 | Tidak | Tidak | +11.59 → -0.08 | `menurun` → `stabil` |
+| 1.1 | 123 | `P16T_2` | 16.50 | +7.91 | 2.90 | Ya | Tidak | +14.95 → -0.67 | `menurun` → `stabil` |
+| 1.1 | 123 | `P16T_3` | 16.50 | +12.71 | 7.71 | Tidak | Tidak | +4.49 → -14.19 | `stabil` → `meningkat` |
+| 1.1 | 2024 | `P10T_5` | 14.30 | +28.28 | 23.28 | Tidak | Tidak | +11.57 → -4.05 | `menurun` → `stabil` |
+| 1.1 | 2024 | `P16T_2` | 16.50 | +7.91 | 2.90 | Ya | Tidak | +9.40 → -6.24 | `menurun` → `meningkat` |
+| 1.1 | 2024 | `P16T_3` | 16.50 | +12.71 | 7.71 | Tidak | Tidak | +11.24 → -1.90 | `menurun` → `stabil` |
+| 1.1 | 2024 | `P16T_5` | 16.50 | +8.47 | 3.47 | Ya | Tidak | +8.71 → +2.51 | `menurun` → `stabil` |
