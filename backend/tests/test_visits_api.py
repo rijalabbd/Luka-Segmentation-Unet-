@@ -492,9 +492,9 @@ async def test_19_real_model_inference_and_manual_mask_verification(
     assert data["area_pct"] == manual_area_pct
 
     if sample_path is not None:
-        # P10T_1 pada reference_metrics.csv: 8257 piksel (Windows) / 8258 piksel (Linux SIMD) -> 12.60%
-        assert abs(manual_n_wound_px - 8257) <= 2
-        assert manual_area_pct == 12.6
+        # P10T_1 pada best_resnet34_unet_split_v2_seed2024.pth: 8129 piksel (Linux CPU) / 8124 (CUDA) -> 12.40%
+        assert abs(manual_n_wound_px - 8129) <= 10
+        assert manual_area_pct == 12.4
 
 
 async def test_20_distance_confirmed_required(

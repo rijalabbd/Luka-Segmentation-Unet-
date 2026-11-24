@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     test_database_url: str = "postgresql+asyncpg://localhost:5432/woundai_test"
     seed_demo_on_startup: bool = False
     storage_dir: str = "storage"
-    model_checkpoint_path: str = "ml/checkpoints/best_resnet34_unet_01norm.pth"
+    model_checkpoint_path: str = "ml/checkpoints/best_resnet34_unet_split_v2_seed2024.pth"
     model_normalization: str = "zero_one"
     model_input_size: int = 256
     model_binary_threshold: float = 0.5
