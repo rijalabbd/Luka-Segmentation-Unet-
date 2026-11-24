@@ -199,7 +199,7 @@ def run_model_segmentation(image_bytes: bytes) -> tuple[int, bytes]:
     with torch.no_grad():
         logits = _MODEL(input_tensor.to(_MODEL_DEVICE))
         probs = torch.sigmoid(logits)
-        pred_bin = (probs > threshold).squeeze(0).squeeze(0).cpu().numpy().astype(np.uint8)
+        pred_bin = (probs >= threshold).squeeze(0).squeeze(0).cpu().numpy().astype(np.uint8)
 
     n_wound_px = int(np.count_nonzero(pred_bin))
     total_px = float(pred_bin.size) or 65536.0
