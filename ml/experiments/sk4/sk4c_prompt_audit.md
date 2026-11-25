@@ -62,3 +62,48 @@ Dikirim sebagai JSON string di `contents[0].parts[0].text`:
 | **V8** `clinician_notes` wajib awalan `+` (jika PAC > 0) atau `-` (jika PAC < 0) tanpa spasi | **YA** *(format JSON masukan tanpa `+`)* | Aturan 6: *"PAC (wajib diawali tanda '+' jika PAC > 0 atau '-' jika PAC < 0 sesuai tanda pada data masukan)"*. Karena JSON user prompt mengirim angka positif tanpa `+` (`"PAC": 30.0`), model `-lite` sangat sering menulis `PAC: 30,00%` tanpa `+` (`6×` ditolak di SK-4b) — Prompt v1 belum menekankan penulisan langsung menempel tanpa spasi (`+30,00%`) dan menyertakan contoh JSON. |
 | **V9** Kata kunci tren wajib & larangan kata berlawanan | **TIDAK / SEBAGIAN** | Aturan 3 hanya memberi contoh kasual (`seperti "terdeteksi mengecil", "terukur membesar", atau "relatif stabil"`). Prompt v1 **tidak** menyatakan secara eksplisit bahwa: (i) `stabil` wajib memakai kata `"stabil"`, `"tidak berubah"`, atau `"tidak terdeteksi perubahan"`; (ii) `menurun` dan `meningkat` wajib memakai salah satu kata kunci arah masing-masing serta dilarang memuat kata arah lawannya di kalimat mana pun. |
 | **V10** Kata kerja konsultasi spesifik pada `Tren Meningkat` | **SEBAGIAN** | Aturan 5 menyebut *"wajib memuat ajakan berkonsultasi dengan perawat atau dokter"*, tetapi belum menyebut secara eksplisit daftar kata kerja yang diterima validator (`konsultasi`/`berkonsultasi`, `periksakan`, atau `hubungi`). |
+
+---
+
+## (d) Audit Tambahan: Aturan V8 dan Distribusi 19 Pasangan Evaluasi
+
+### 1. Kode Persis Aturan V8 (`backend/app/services/narrative.py`, baris 146–159)
+
+```python
+    # Format: catatan klinis memakai tanda (+ atau -) untuk PAC jika PAC != 0
+    if pac > 0:
+        pos_candidates = [f"+{pac:.2f}", f"+{pac:.1f}"]
+        if abs(pac - round(pac)) < 1e-6:
+            pos_candidates.append(f"+{int(round(pac))}")
+        if not any(s in c_norm for s in pos_candidates):
+            return "pac_klinisi_tanpa_tanda_plus"
+    elif pac < 0:
+        min_candidates = [f"{pac:.2f}", f"{pac:.1f}"]
+        if abs(pac - round(pac)) < 1e-6:
+            min_candidates.append(f"{int(round(pac))}")
+        if not any(s in c_norm for s in min_candidates):
+            return "pac_klinisi_tanpa_tanda_minus"
+```
+
+- **Penjelasan mengapa teks `"PAC -11,69%"` ditolak dengan label `pac_klinisi_tanpa_tanda_plus`**:
+  Pada pasangan `P10T_1->P10T_5`, nilai masukan `pac = +11,69 > 0`, sehingga validator masuk ke cabang `if pac > 0:` dan menyusun `pos_candidates = ["+11.69", "+11.7"]` (terhadap `c_norm` setelah normalisasi koma → titik dan minus Unicode → `-`). Validator hanya memeriksa apakah salah satu string berawalan `+` ada di `c_norm`, tanpa memeriksa terlebih dahulu apakah model menulis tanda `-` (tanda terbalik). Karena baik `"+11.69"` maupun `"+11.7"` tidak ditemukan pada string `"PAC -11.69%"`, validator mengembalikan alasan `pac_klinisi_tanpa_tanda_plus`.
+- **Catatan penamaan label**: label `pac_klinisi_tanpa_tanda_plus` sedikit menyesatkan ketika teks sebenarnya **membalik tanda menjadi negatif** (`"PAC -11,69%"`), bukan sekadar menghilangkan tanda `+` (`"PAC 11,69%"`), karena cabang `if pac > 0:` tidak membedakan antara ketiadaan tanda dan tanda terbalik. *(Dicatat sebagai temuan audit; validator tidak diubah.)*
+
+### 2. Distribusi 19 Pasangan pada `sk4c_eval_inputs.csv` (`seed2024`, mode `%`)
+
+- **Distribusi Status Tren (`badge`)**:
+  - `menurun` (`Tren Menurun (Area Luka Mengecil)`): **12 pasangan**
+  - `meningkat` (`Tren Meningkat (Area Luka Membesar)`): **7 pasangan**
+  - `stabil` (`Tren Stabil (Perubahan Minimal)`): **0 pasangan** *(sesuai temuan SK-2b bahwa prediksi `seed2024` menghasilkan `0` pasangan stabil)*
+- **Distribusi Kelompok Luas Awal (`A0`)**:
+  - `A0 < 2%`: **4 pasangan** (`Patient_22` = 1 pasangan, `Patient_25` = 3 pasangan)
+  - `A0 >= 2%`: **15 pasangan** (`Patient_10`, `Patient_15`, `Patient_16`, `Patient_17`, `Patient_18`, `Patient_23`)
+- **Distribusi per Pasien (8 pasien uji)**:
+  - `Patient_10` (**5 pasangan**, `A0 = 12,40%`): `P10T_1->P10T_2` (`meningkat`), `P10T_1->P10T_3` (`meningkat`), `P10T_1->P10T_4` (`meningkat`), `P10T_1->P10T_5` (`menurun`), `P10T_1->P10T_6` (`menurun`)
+  - `Patient_15` (**1 pasangan**, `A0 = 9,31%`): `P15T_1->P15T_2` (`menurun`)
+  - `Patient_16` (**4 pasangan**, `A0 = 19,84%`): `P16T_1->P16T_2` (`menurun`), `P16T_1->P16T_3` (`menurun`), `P16T_1->P16T_4` (`meningkat`), `P16T_1->P16T_5` (`menurun`)
+  - `Patient_17` (**1 pasangan**, `A0 = 10,47%`): `P17T_1->P17T_2` (`menurun`)
+  - `Patient_18` (**1 pasangan**, `A0 = 11,84%`): `P18T_1->P18T_2` (`menurun`)
+  - `Patient_22` (**1 pasangan**, `A0 = 1,59% < 2%`): `P22T_1->P22T_2` (`meningkat`)
+  - `Patient_23` (**3 pasangan**, `A0 = 22,77%`): `P23T_1->P23T_2` (`menurun`), `P23T_1->P23T_3` (`menurun`), `P23T_1->P23T_4` (`menurun`)
+  - `Patient_25` (**3 pasangan**, `A0 = 1,20% < 2%`): `P25T_1->P25T_2` (`meningkat`), `P25T_1->P25T_3` (`meningkat`), `P25T_1->P25T_4` (`menurun`)
