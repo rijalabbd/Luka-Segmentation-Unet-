@@ -436,7 +436,7 @@ async def request_gemini_api(
             "required": ["clinician_notes", "patient_narrative"],
         },
     }
-    if any(ver in model for ver in ("2.5", "3.")):
+    if any(ver in model for ver in ("2.5", "3.")) and "flash-lite" not in model.lower():
         generation_config["thinkingConfig"] = {"thinkingBudget": 0}
 
     request_body = {

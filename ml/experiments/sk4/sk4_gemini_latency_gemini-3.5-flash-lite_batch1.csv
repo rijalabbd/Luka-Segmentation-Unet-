@@ -1,0 +1,16 @@
+call_id,batch,model,skenario,ulangan,timestamp_utc,latensi_ms,narrative_source,kategori_alasan
+1,1,gemini-3.5-flash-lite,K4_menurun,1,tidak tercatat,1743.29,template_fallback,validator_rejected:disclaimer_hilang:clinician_notes
+2,1,gemini-3.5-flash-lite,K5_stabil,1,tidak tercatat,1417.36,template_fallback,http_503
+3,1,gemini-3.5-flash-lite,K6_meningkat,1,tidak tercatat,10133.75,template_fallback,timeout
+4,1,gemini-3.5-flash-lite,K4_menurun,2,tidak tercatat,2148.10,template_fallback,validator_rejected:arah_tren_atau_format_pac_tidak_sesuai:pac_klinisi_tanpa_tanda_plus
+5,1,gemini-3.5-flash-lite,K5_stabil,2,tidak tercatat,2939.70,template_fallback,http_503
+6,1,gemini-3.5-flash-lite,K6_meningkat,2,tidak tercatat,3852.62,template_fallback,validator_rejected:satuan_asing:cm
+7,1,gemini-3.5-flash-lite,K4_menurun,3,tidak tercatat,1712.72,template_fallback,http_503
+8,1,gemini-3.5-flash-lite,K5_stabil,3,tidak tercatat,1722.43,template_fallback,http_503
+9,1,gemini-3.5-flash-lite,K6_meningkat,3,tidak tercatat,1727.14,template_fallback,http_503
+10,1,gemini-3.5-flash-lite,K4_menurun,4,tidak tercatat,2012.53,template_fallback,http_503
+11,1,gemini-3.5-flash-lite,K5_stabil,4,tidak tercatat,2293.86,template_fallback,validator_rejected:arah_tren_atau_format_pac_tidak_sesuai:kata_kunci_stabil_hilang
+12,1,gemini-3.5-flash-lite,K6_meningkat,4,tidak tercatat,1967.03,template_fallback,validator_rejected:satuan_asing:cm
+13,1,gemini-3.5-flash-lite,K4_menurun,5,tidak tercatat,1418.05,template_fallback,http_503
+14,1,gemini-3.5-flash-lite,K5_stabil,5,tidak tercatat,10208.06,template_fallback,timeout
+15,1,gemini-3.5-flash-lite,K6_meningkat,5,tidak tercatat,985.43,template_fallback,http_503

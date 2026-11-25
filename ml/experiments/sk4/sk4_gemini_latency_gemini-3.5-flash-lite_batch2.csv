@@ -1,0 +1,16 @@
+call_id,batch,model,skenario,ulangan,timestamp_utc,latensi_ms,narrative_source,kategori_alasan
+1,2,gemini-3.5-flash-lite,K4_menurun,1,2026-11-25T04:00:26Z,1709.18,template_fallback,validator_rejected:arah_tren_atau_format_pac_tidak_sesuai:pac_klinisi_tanpa_tanda_plus
+2,2,gemini-3.5-flash-lite,K5_stabil,1,2026-11-25T04:00:27Z,1856.43,llm,
+3,2,gemini-3.5-flash-lite,K6_meningkat,1,2026-11-25T04:00:29Z,1133.37,template_fallback,validator_rejected:disclaimer_hilang:clinician_notes
+4,2,gemini-3.5-flash-lite,K4_menurun,2,2026-11-25T04:00:30Z,1164.55,template_fallback,validator_rejected:arah_tren_atau_format_pac_tidak_sesuai:pac_klinisi_tanpa_tanda_plus
+5,2,gemini-3.5-flash-lite,K5_stabil,2,2026-11-25T04:00:31Z,1272.69,llm,
+6,2,gemini-3.5-flash-lite,K6_meningkat,2,2026-11-25T04:00:33Z,1136.25,llm,
+7,2,gemini-3.5-flash-lite,K4_menurun,3,2026-11-25T04:00:34Z,1434.56,template_fallback,validator_rejected:arah_tren_atau_format_pac_tidak_sesuai:pac_klinisi_tanpa_tanda_plus
+8,2,gemini-3.5-flash-lite,K5_stabil,3,2026-11-25T04:00:35Z,1301.81,template_fallback,validator_rejected:arah_tren_atau_format_pac_tidak_sesuai:kata_kunci_stabil_hilang
+9,2,gemini-3.5-flash-lite,K6_meningkat,3,2026-11-25T04:00:37Z,1566.85,template_fallback,validator_rejected:satuan_asing:cm
+10,2,gemini-3.5-flash-lite,K4_menurun,4,2026-11-25T04:00:38Z,1739.61,template_fallback,validator_rejected:arah_tren_atau_format_pac_tidak_sesuai:pac_klinisi_tanpa_tanda_plus
+11,2,gemini-3.5-flash-lite,K5_stabil,4,2026-11-25T04:00:40Z,1300.89,llm,
+12,2,gemini-3.5-flash-lite,K6_meningkat,4,2026-11-25T04:00:41Z,1497.22,template_fallback,validator_rejected:satuan_asing:cm
+13,2,gemini-3.5-flash-lite,K4_menurun,5,2026-11-25T04:00:43Z,1183.96,template_fallback,validator_rejected:arah_tren_atau_format_pac_tidak_sesuai:pac_klinisi_tanpa_tanda_plus
+14,2,gemini-3.5-flash-lite,K5_stabil,5,2026-11-25T04:00:44Z,1168.08,llm,
+15,2,gemini-3.5-flash-lite,K6_meningkat,5,2026-11-25T04:00:45Z,1289.00,template_fallback,validator_rejected:satuan_asing:cm

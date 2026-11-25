@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     model_binary_threshold: float = 0.5
     max_upload_size_bytes: int = 10 * 1024 * 1024
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-3.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     gemini_temperature: float = 0.3
     gemini_max_output_tokens: int = 800
     gemini_timeout_seconds: float = 10.0

@@ -1,7 +1,7 @@
 # Ringkasan Pengujian SK-4: Fungsi dan Kecepatan Aplikasi Web (ISO/IEC 25010)
 
 ## 1. Lingkungan Pengujian
-- **Branch / Komit Dasar**: `ml-sk4` (dibentuk dari `ml-sk3` `4757053`)
+- **Branch / Komit Dasar**: `ml-sk4` (`63e48df`, dibentuk dari `ml-sk3` `4757053`) dan lanjutan Bagian C pada `ml-sk4b`
 - **Perangkat Keras Host**:
   - CPU: `12th Gen Intel(R) Core(TM) i7-12700H`
   - RAM: `15,68 GB`
@@ -53,19 +53,50 @@
 
 ---
 
-## 4. Bagian C: Kecepatan & Keluaran Gemini Asli (`gemini-3.5-flash`)
+## 4. Bagian C: Kecepatan & Kepatuhan Gemini API Asli (`K4/K5/K6 × 5`)
 
-- Dijalankan **15 panggilan** (3 tren `K4/K5/K6` × 5 pengulangan) dengan payload 5 angka/tren sesuai `build_gemini_user_prompt` (tanpa citra maupun PII) memakai konfigurasi model aktif `settings.gemini_model = "gemini-3.5-flash"` dan `gemini_timeout_seconds = 10,0 s`.
-- **Hasil Pengukuran Nyata** (`ml/experiments/sk4/sk4_gemini_latency.csv`):
-  - **`1 / 15` panggilan (`call_id=9`, `K6_meningkat`, rep 3)** berhasil mengembalikan narasi LLM valid (`narrative_source="llm"`) dalam **`2236,14 ms`** (`2,24 detik`).
-  - **`14 / 15` panggilan lainnya** melewati batas waktu **`10,0 detik`** (`10126,26–10294,98 ms`) dan langsung beralih aman ke `template_fallback` (`reason=timeout`), membuktikan mekanisme ketahanan *timeout* aplikasi web berjalan sesuai rancangan meskipun latensi model eksternal tinggi.
-  - Statistik agregat seluruh 15 panggilan: `mean = 9642,44 ms`, `median = 10146,41 ms`, `min = 2236,14 ms`, `max = 10294,98 ms`.
-- **Catatan Konfigurasi / Temuan Bug Potensial**: `backend/app/core/config.py` dan `docker-compose.yml` saat ini memakai default `GEMINI_MODEL = "gemini-3.5-flash"`, berbeda dengan spesifikasi `AGENTS.md` / Tabel 3.4 (`gemini-2.0-flash`). Tingkat *timeout* `14/15` (>10 dtk) pada `gemini-3.5-flash` sangat mungkin berkaitan dengan karakteristik latensi/model *thinking* pada ID model tersebut dan dilaporkan apa adanya tanpa mengubah kode produksi.
-- **Narasi Manual Review**: Contoh teks tersimpan di `ml/experiments/sk4/sk4_gemini_narrative.csv` (`rep=1`, seluruh kolom penilaian manual dikosongkan). Catatan: karena baris `rep=1` mengalami `timeout`, keenam baris tersebut berisi keluaran `template_fallback` yang dihasilkan saat panggilan `gemini-3.5-flash` *timeout*.
+### 4.1 Pengaturan Umum & Alasan Penggantian Model
+- **Konfigurasi tetap di seluruh pengujian**: `temperature = 0,3`, `max_output_tokens = 800`, `gemini_timeout_seconds = 10,0 dtk`, **`0` retry** (`generate_longitudinal_narrative` melakukan tepat 1 panggilan HTTP per permintaan). Payload hanya berisi 5 field numerik/tren tanpa citra maupun PII.
+- **Alasan perubahan model**: Pada pengujian awal `gemini-3.5-flash` (24 Nov 2026), `14/15` panggilan mengalami *timeout* (`>10 dtk`). Pengecekan langsung ke Google Gemini API pada 25 Nov 2026 menunjukkan `gemini-2.0-flash` maupun `gemini-2.5-flash` tidak lagi tersedia bagi pengguna baru (`404`). Default `GEMINI_MODEL` di `backend/app/core/config.py` dan `docker-compose.yml` diganti menjadi `gemini-3.5-flash-lite`, dan `backend/app/services/narrative.py` mengecualikan nama model `"flash-lite"` dari pengiriman `thinkingConfig: {"thinkingBudget": 0}` (yang ditolak `400 INVALID_ARGUMENT` oleh varian *flash-lite*).
+- **Verifikasi `pytest` pasca-ubah konfigurasi**: **`77 passed, 2 skipped, 0 failed`** (`79` terkumpul; output di `ml/experiments/sk4/pytest_after_model_change.txt`), termasuk 2 tes baru pada `backend/tests/test_gemini_model_config.py`.
+- **Hasil *Probe* `gemini-2.5-flash-lite`** (`2026-11-25T04:00:12Z` / `11:00:12 WIB`, 1 panggilan ringan): **HTTP `404`** (`482,14 ms`), pesan Google API: *"This model models/gemini-2.5-flash-lite is no longer available to new users. Please update your code to use models/gemini-3.5-flash-lite for the latest features and improvements."* Karena tidak tersedia (`404`), batch `gemini-2.5-flash-lite` dilewati.
+
+### 4.2 Waktu Pelaksanaan per Model & Batch
+1. **`gemini-3.5-flash` (Batch 1)**: dijalankan `2026-11-24T17:04Z` (`~2026-11-25 00:04 WIB`); per panggilan `timestamp_utc` tidak terekam di CSV (`"tidak tercatat"`). Berkas: `sk4_gemini_latency_gemini-3.5-flash.csv`, `sk4_gemini_narrative_gemini-3.5-flash.csv`.
+2. **`gemini-3.5-flash-lite` (Batch 1)**: dijalankan `2026-11-24T17:32:54Z–17:33:43Z` (`2026-11-25 00:32:54–00:33:43 WIB`); per panggilan `timestamp_utc` tidak terekam di CSV (`"tidak tercatat"`). Berkas: `sk4_gemini_latency_gemini-3.5-flash-lite_batch1.csv`, `sk4_gemini_narrative_gemini-3.5-flash-lite_batch1.csv`.
+3. **`gemini-3.5-flash-lite` (Batch 2)**: dijalankan **`2026-11-25T04:00:26Z–04:00:46Z`** (`2026-11-25 11:00:26–11:00:46 WIB`), tiap panggilan mencatat `timestamp_utc`. Berkas: `sk4_gemini_latency_gemini-3.5-flash-lite_batch2.csv`, `sk4_gemini_narrative_gemini-3.5-flash-lite_batch2.csv`.
+
+### 4.3 Ringkasan Hasil per Model & Batch ($N = 15$ panggilan per batch)
+
+| Model & Batch | Waktu (UTC) | `llm` Valid | `http_503` | `timeout` (>10 dtk) | `validator_rejected` | Kategori Lain (`429`/`4xx`/`json_rusak`) |
+|:--|:--|:--:|:--:|:--:|:--:|:--:|
+| `gemini-3.5-flash` (Batch 1) | `2026-11-24T17:04Z` *(approx.)* | **1** | 0 | 14 | 0 | 0 |
+| `gemini-3.5-flash-lite` (Batch 1) | `2026-11-24T17:32:54Z–17:33:43Z` | **0** | 8 | 2 | 5 | 0 |
+| `gemini-3.5-flash-lite` (Batch 2) | `2026-11-25T04:00:26Z–04:00:46Z` | **5** | 0 | 0 | 10 | 0 |
+
+### 4.4 Statistik Latensi Panggilan `llm` Saja (Tidak Menyertakan Fallback)
+
+| Model & Batch | Jumlah `llm` | Mean (ms) | Median (ms) | P95 (ms) | Min (ms) | Maks (ms) |
+|:--|:--:|:--:|:--:|:--:|:--:|:--:|
+| `gemini-3.5-flash` (Batch 1) | `1` | `2236,14` | `2236,14` | `2236,14` | `2236,14` | `2236,14` |
+| `gemini-3.5-flash-lite` (Batch 1) | `0` | tidak ada panggilan llm | tidak ada panggilan llm | tidak ada panggilan llm | tidak ada panggilan llm | tidak ada panggilan llm |
+| `gemini-3.5-flash-lite` (Batch 2) | `5` | `1346,87` | `1272,69` | `1745,32` | `1136,25` | `1856,43` |
+
+### 4.5 Daftar Semua Alasan `validator_rejected` Lintas Batch
+
+| Alasan Penolakan (`kategori_alasan`) | `3.5-flash` (B1) | `3.5-flash-lite` (B1) | `3.5-flash-lite` (B2) | Total Lintas Batch |
+|:--|--:|--:|--:|--:|
+| `validator_rejected:arah_tren_atau_format_pac_tidak_sesuai:pac_klinisi_tanpa_tanda_plus` | 0 | 1 | 5 | **6** |
+| `validator_rejected:satuan_asing:cm` | 0 | 2 | 3 | **5** |
+| `validator_rejected:disclaimer_hilang:clinician_notes` | 0 | 1 | 1 | **2** |
+| `validator_rejected:arah_tren_atau_format_pac_tidak_sesuai:kata_kunci_stabil_hilang` | 0 | 1 | 1 | **2** |
+| **Total `validator_rejected`** | **0** | **5** | **10** | **15** |
+
+*(Catatan telaah manual: kolom `fabrikasi`, `negasi`, `kausalitas`, `omisi`, `catatan` pada semua berkas `sk4_gemini_narrative_*.csv` dibiarkan kosong untuk diisi pada telaah manual oleh pengguna. Ringkasan ini tidak mengevaluasi kualitas isi narasi maupun menetapkan batch terbaik.)*
 
 ---
 
 ## 5. Keterbatasan SK-4
 1. **Tidak ada pembanding GPU**: Lingkungan Docker backend dan Python host hanya memasang PyTorch CPU (`cuda=False`), sehingga seluruh angka Bagian B mencerminkan eksekusi CPU (`i7-12700H`).
-2. **Bagian C memakai `gemini-3.5-flash` sesuai konfigurasi repo**: Sesuai instruksi untuk tidak mengubah kode produksi, pengukuran tidak diganti ke `gemini-2.0-flash`; hal ini menyebabkan hanya 1 dari 15 panggilan selesai di bawah batas 10 detik.
-3. **Skrip Uji**: Dijalankan lewat `ml/src/run_sk4.py` dan `ml/src/run_sk4_browser.mjs`.
+2. **Ketergantungan ketersediaan & perilaku model API eksternal**: Model `gemini-2.0-flash`, `gemini-2.5-flash`, dan `gemini-2.5-flash-lite` mengembalikan `404` bagi API key baru pada saat pengujian (25 Nov 2026); `gemini-3.5-flash` didominasi `timeout` (`14/15`), sedangkan `gemini-3.5-flash-lite` menunjukkan variabilitas kondisi server (`8/15` HTTP `503` pada Batch 1 vs `0/15` pada Batch 2) serta penolakan validator berulang pada aturan tanda `+` PAC klinisi dan satuan `cm`.
+3. **Skrip Uji**: Bagian A/B dijalankan lewat `ml/src/run_sk4.py` & `ml/src/run_sk4_browser.mjs`; Bagian C lanjutan dijalankan lewat `ml/src/run_sk4_part_c.py`.
