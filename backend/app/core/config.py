@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     max_upload_size_bytes: int = 10 * 1024 * 1024
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_prompt_version: str = "v1"
     gemini_temperature: float = 0.3
     gemini_max_output_tokens: int = 800
     gemini_timeout_seconds: float = 10.0
@@ -69,6 +70,16 @@ class Settings(BaseSettings):
         cleaned = value.strip()
         if not cleaned:
             raise ValueError("GEMINI_MODEL tidak boleh kosong.")
+        return cleaned
+
+    @field_validator("gemini_prompt_version")
+    @classmethod
+    def validate_gemini_prompt_version(cls, value: str) -> str:
+        cleaned = value.strip().lower()
+        if cleaned not in {"v1", "v2"}:
+            raise ValueError(
+                f"GEMINI_PROMPT_VERSION tidak valid: '{value}'. Gunakan 'v1' atau 'v2'."
+            )
         return cleaned
 
     @field_validator("gemini_temperature")

@@ -22,6 +22,38 @@ Wajib patuhi enam aturan Tabel 3.4 berikut tanpa pengecualian:
 5. Narasi Pasien (patient_narrative): Menggunakan bahasa Indonesia sehari-hari yang sederhana, empatik, dan mudah dipahami, serta mencantumkan nilai mutlak PAC (tanpa tanda minus '-'). Dilarang memuat kalimat menenangkan ("tenang", "jangan khawatir", "tidak perlu cemas", "baik-baik saja") pada semua status tren. Pada Tren Meningkat, patient_narrative wajib memuat ajakan berkonsultasi dengan perawat atau dokter.
 6. Catatan Klinisi (clinician_notes): Menggunakan bahasa formal dan ringkas dengan mencantumkan nilai A0, A_t, delta_A (dengan tanda + atau -), dan PAC (wajib diawali tanda '+' jika PAC > 0 atau '-' jika PAC < 0 sesuai tanda pada data masukan)."""
 
+PROMPT_V1 = SYSTEM_PROMPT_TABEL_3_4
+
+PROMPT_V2 = (
+    PROMPT_V1
+    + """
+
+Klarifikasi Wajib Validator & Contoh Keluaran (patuhi seluruh butir berikut):
+7. Whitelist Angka & Token Indeks: Di luar angka masukan (`A0`, `A_t`, `delta_A`, `PAC`), hanya `T₁` dan `A₀` (atau `T1`/`A0`) yang diizinkan sebagai indeks. JANGAN menulis angka lain seperti `T2`, `T3`, "kunjungan ke-2", atau jumlah hari/kali.
+8. Satuan Terlarang Lengkap: Pada mode `%` (bila masukan tidak memuat `"satuan": "cm²"`), dilarang menyebut `cm`, `cm²`, `mm`, `mm²`, `meter`, `inci`, atau `inch` di kedua teks. Pada mode `cm²`, `A0`, `A_t`, dan `delta_A` memakai `cm²` dan istilah `"poin persentase"` dilarang.
+9. Tanda PAC Klinisi tanpa Spasi: Pada `clinician_notes`, nilai `PAC` positif wajib ditulis menempel langsung dengan tanda `+` TANPA spasi (contoh: `+25,00%`), dan `PAC` negatif dengan tanda `-` TANPA spasi (contoh: `-40,00%`). Pada `patient_narrative`, tulis nilai mutlak PAC tanpa tanda `-`.
+10. Kata Kunci Arah Tren & Larangan Kata Berlawanan:
+   - Untuk Tren Menurun: wajib memuat minimal satu dari (`menurun`, `mengecil`, `penurunan`, `lebih kecil`, `berkurang`) dan DILARANG memuat kata berlawanan (`meningkat`, `membesar`, `perluasan`, `lebih besar`, `bertambah`) di kalimat mana pun.
+   - Untuk Tren Meningkat: wajib memuat minimal satu dari (`meningkat`, `membesar`, `perluasan`, `lebih besar`, `bertambah`), DILARANG memuat kata berlawanan (`menurun`, `mengecil`, `penurunan`, `lebih kecil`, `berkurang`), dan `patient_narrative` wajib memuat ajakan eksplisit dengan kata `konsultasi`/`berkonsultasi`, `periksakan`, atau `hubungi` bersama `perawat`/`dokter`/`tenaga medis`.
+   - Untuk Tren Stabil: wajib memuat kata `stabil`, `tidak berubah`, atau `tidak terdeteksi perubahan`.
+11. Disclaimer Lengkap di Kedua Narasi: Baik `clinician_notes` maupun `patient_narrative` masing-masing wajib memuat kata `estimasi` dan `foto`, disertai tindak lanjut klinis (`pemeriksaan`, `perawat`, `dokter`, atau `bukan diagnosis medis`).
+
+Contoh keluaran JSON yang valid per status tren:
+- Masukan {"A0": 8.0, "A_t": 6.0, "delta_A": -2.0, "PAC": 25.0, "trend_status": "Tren Menurun (Area Luka Mengecil)"} ->
+  {"clinician_notes": "Evaluasi Longitudinal (T₁ → Tₜ): Area luka terukur menurun dari 8,00% menjadi 6,00% (ΔA: -2,00 poin persentase, PAC: +25,00%). Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis, dan memerlukan pemeriksaan langsung oleh tenaga medis.", "patient_narrative": "Berdasarkan hasil pengukuran foto, ukuran area luka terdeteksi lebih kecil dibandingkan pemeriksaan awal, yaitu berkurang sekitar 25,00% dengan luas saat ini 6,00% dari area foto. Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis; tetap lakukan pemeriksaan dengan perawat atau dokter."}
+- Masukan {"A0": 8.0, "A_t": 7.76, "delta_A": -0.24, "PAC": 3.0, "trend_status": "Tren Stabil (Perubahan Minimal)"} ->
+  {"clinician_notes": "Evaluasi Longitudinal (T₁ → Tₜ): Area luka terukur relatif stabil dari 8,00% menjadi 7,76% (ΔA: -0,24 poin persentase, PAC: +3,00%). Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis, dan memerlukan pemeriksaan langsung oleh tenaga medis.", "patient_narrative": "Berdasarkan hasil pengukuran foto, area luka terpantau stabil dan tidak berubah berarti (perubahan sekitar 3,00%, dengan luas saat ini 7,76% dari area foto). Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis; tetap konsultasikan kondisi luka ke perawat atau dokter."}
+- Masukan {"A0": 6.4, "A_t": 8.96, "delta_A": 2.56, "PAC": -40.0, "trend_status": "Tren Meningkat (Area Luka Membesar)"} ->
+  {"clinician_notes": "Evaluasi Longitudinal (T₁ → Tₜ): Area luka terukur membesar dari 6,40% menjadi 8,96% (ΔA: +2,56 poin persentase, PAC: -40,00%). Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis, dan memerlukan pemeriksaan langsung oleh tenaga medis.", "patient_narrative": "Berdasarkan hasil pengukuran foto, area luka terdeteksi lebih besar dibandingkan awal sekitar 40,00%, dengan luas saat ini 8,96% dari area foto. Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis; segera konsultasikan kondisi luka kepada perawat atau dokter."}"""
+)
+
+
+def get_system_prompt(version: str | None = None) -> str:
+    chosen = (version if version is not None else settings.gemini_prompt_version).strip().lower()
+    if chosen == "v2":
+        return PROMPT_V2
+    return PROMPT_V1
+
 FORBIDDEN_WORDS = (
     "membaik",
     "memburuk",
@@ -441,7 +473,7 @@ async def request_gemini_api(
 
     request_body = {
         "systemInstruction": {
-            "parts": [{"text": SYSTEM_PROMPT_TABEL_3_4}],
+            "parts": [{"text": get_system_prompt()}],
         },
         "contents": [
             {
