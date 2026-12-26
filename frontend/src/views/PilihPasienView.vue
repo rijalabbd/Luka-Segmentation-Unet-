@@ -2136,19 +2136,25 @@ select.control:focus-visible,
     padding: 0 12px;
   }
   .attrs span {
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .sub-sep {
+    display: none;
   }
   .list {
-    gap: 8px;
+    gap: 10px;
   }
   .card {
     min-height: 0;
-    padding: 12px 12px 12px 18px;
+    padding: 14px 14px 12px 18px;
     border-radius: 16px;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'main action';
-    column-gap: 8px;
-    align-items: center;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'main'
+      'action';
+    row-gap: 10px;
+    align-items: stretch;
   }
   .card:hover {
     transform: none;
@@ -2167,32 +2173,39 @@ select.control:focus-visible,
     font-size: 12px;
   }
   .sub-line {
-    margin-top: 3px;
+    margin-top: 4px;
+    flex-direction: column;
+    align-items: flex-start;
     font-size: 12.5px;
-    gap: 2px 6px;
+    gap: 3px;
   }
   .card-actions {
-    gap: 2px;
+    width: 100%;
+    justify-self: stretch;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #f0eae0;
   }
   .card-history-btn {
     min-width: 44px;
-    min-height: 44px;
-    padding: 0 8px;
-    font-size: 12.5px;
+    min-height: 38px;
+    padding: 0 12px;
+    font-size: 13px;
   }
   .btn.card-primary-btn {
     width: auto;
     min-width: 44px;
-    min-height: 44px;
-    padding: 0 12px;
-    font-size: 14px;
+    min-height: 38px;
+    padding: 0 14px;
+    font-size: 13px;
   }
   .card-primary-btn .primary-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
     white-space: nowrap;
   }
   .rm-auto-tag {

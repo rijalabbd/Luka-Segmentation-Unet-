@@ -1748,11 +1748,6 @@ h1 {
   .hero-track-node {
     animation: none;
   }
-  .section,
-  .closing-band {
-    content-visibility: auto;
-    contain-intrinsic-size: 1px 420px;
-  }
   .wrap {
     padding: 0 16px;
   }

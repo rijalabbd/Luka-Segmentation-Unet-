@@ -323,11 +323,31 @@ onBeforeUnmount(() => {
   .ref-stage {
     flex-direction: row;
     align-items: center;
-    padding: 10px 12px;
+    gap: 10px;
+    padding: 12px;
   }
   .ref-head {
     order: 2;
     flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    min-width: 0;
+  }
+  .ref-compact-body {
+    flex: 1 1 135px;
+    min-width: 0;
+  }
+  .ref-open-btn {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+  .ref-switch {
+    padding: 0;
+    margin: 2px 0 0;
+    min-height: 32px;
+    font-size: 12.5px;
   }
   .ref-frame {
     order: 1;
@@ -372,6 +392,9 @@ onBeforeUnmount(() => {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+  line-height: 1.35;
   min-height: 44px;
   background: none;
   border: 0;

@@ -429,7 +429,7 @@ onBeforeUnmount(() => {
           v-model="quickSearchQuery"
           type="search"
           class="qsearch-input"
-          placeholder="Ketik nomor RM, nama pasien, atau lokasi luka..."
+          placeholder="Cari nomor RM atau nama..."
           aria-label="Cari pasien berdasarkan RM, nama, atau lokasi"
           @keydown="handleQuickInputKeydown"
         />

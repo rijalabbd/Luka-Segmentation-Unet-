@@ -452,9 +452,13 @@ function handleDrop(event: DragEvent) {
 }
 @media (max-width: 759px) {
   .drop {
-    min-height: 112px;
-    padding: 14px 12px;
+    min-height: 0;
+    padding: 16px 14px;
     gap: 10px;
+    border: 1px dashed #d6ccbc;
+  }
+  .drop-corner {
+    display: none;
   }
   .drop-actions .btn {
     width: 100%;

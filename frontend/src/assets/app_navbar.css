@@ -743,13 +743,52 @@
   }
 
   .nav-context-in {
-    padding: 6px 14px;
-    gap: 8px;
+    min-height: 36px;
+    padding: 5px 12px;
+    gap: 6px;
+  }
+
+  .nav-stepper {
+    flex-wrap: nowrap;
+    width: 100%;
+    justify-content: space-between;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .nav-stepper::-webkit-scrollbar {
+    display: none;
   }
 
   .nav-step {
-    font-size: 11.5px;
-    padding: 3px 8px;
+    font-size: 11px;
+    padding: 3px 6px;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  .nav-step-num {
+    width: 16px;
+    height: 16px;
+    font-size: 10px;
+  }
+
+  .nav-step-sep {
+    font-size: 10px;
+  }
+
+  .nav-patient-cluster {
+    display: none;
+  }
+
+  .qsearch-head {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .qsearch-input {
+    font-size: 13.5px;
   }
 
   .mobile-dock {

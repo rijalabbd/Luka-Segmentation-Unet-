@@ -327,6 +327,7 @@ h1 {
 }
 
 .viz-head {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -750,6 +751,18 @@ h1 {
 
   .pair {
     grid-template-columns: 1fr;
+  }
+
+  .info-pop {
+    position: static;
+  }
+
+  .info-pop-body {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: 100%;
+    top: calc(100% + 4px);
   }
 
   .m-value {

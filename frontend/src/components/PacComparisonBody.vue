@@ -147,6 +147,7 @@ const otherWarnings = computed(() =>
   padding: 18px 20px;
 }
 .m-head {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -213,14 +214,24 @@ const otherWarnings = computed(() =>
   z-index: 15;
   padding: 10px 12px;
   background: #fdfbf7;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
   border: 1px solid var(--border-strong);
   border-radius: 12px;
   box-shadow: 0 10px 26px rgba(35, 33, 30, 0.12);
   font-size: 14px;
   line-height: 1.5;
   color: var(--text-2);
+}
+@media (max-width: 640px) {
+  .info-pop {
+    position: static;
+  }
+  .info-pop-body {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: 100%;
+    top: calc(100% + 4px);
+  }
 }
 .status-hero {
   margin-top: 12px;

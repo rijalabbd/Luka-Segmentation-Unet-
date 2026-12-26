@@ -107,7 +107,6 @@ function handleRowSpaceKey(e: KeyboardEvent, visitId: number) {
                 :alt="`Foto luka kunjungan ${visitNumber(v)}`"
                 width="56"
                 height="56"
-                loading="lazy"
                 decoding="async"
                 @error="onThumbError(v.id)"
               />
@@ -200,7 +199,6 @@ function handleRowSpaceKey(e: KeyboardEvent, visitId: number) {
                       :alt="`Foto luka kunjungan ${visitNumber(v)}`"
                       width="48"
                       height="48"
-                      loading="lazy"
                       decoding="async"
                       @error="onThumbError(v.id)"
                     />
