@@ -62,3 +62,6 @@ exports/
 *.pem
 mockups/tahap2a_perbandingan.html
 mockups/varian_*.html
+
+# Buku Tugas Akhir (Draft Word & Skills Lokal)
+buku/

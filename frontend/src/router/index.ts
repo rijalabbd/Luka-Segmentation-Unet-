@@ -4,6 +4,7 @@ import PilihPasienView from '@/views/PilihPasienView.vue'
 import UnggahFotoView from '@/views/UnggahFotoView.vue'
 import HasilKunjunganView from '@/views/HasilKunjunganView.vue'
 import RiwayatPasienView from '@/views/RiwayatPasienView.vue'
+import NotFoundView from '@/views/NotFoundView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -32,6 +33,11 @@ const router = createRouter({
       path: '/pasien/:patientId',
       name: 'riwayat-pasien',
       component: RiwayatPasienView,
+    },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: NotFoundView,
     },
   ],
   scrollBehavior(to, _from, savedPosition) {

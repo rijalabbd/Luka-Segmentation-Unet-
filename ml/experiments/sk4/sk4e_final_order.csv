@@ -1,0 +1,25 @@
+urutan,shuffle_seed,pair_id,patient_id,baseline_id,visit_id,a0_pct,at_pct,delta_a_pp,pac_pct,badge,trend_status,sintetis
+1,2026,P10T_1->P10T_6,Patient_10,P10T_1,P10T_6,12.4,2.44,-9.96,80.32,menurun,Tren Menurun (Area Luka Mengecil),False
+2,2026,P18T_1->P18T_2,Patient_18,P18T_1,P18T_2,11.84,7.0,-4.84,40.88,menurun,Tren Menurun (Area Luka Mengecil),False
+3,2026,P16T_1->P16T_2,Patient_16,P16T_1,P16T_2,19.84,17.98,-1.86,9.37,menurun,Tren Menurun (Area Luka Mengecil),False
+4,2026,P15T_1->P15T_2,Patient_15,P15T_1,P15T_2,9.31,3.74,-5.57,59.83,menurun,Tren Menurun (Area Luka Mengecil),False
+5,2026,SYN_STAB_4,Synth_S4,S4T_1,S4T_2,18.4,19.1,0.7,-3.8,stabil,Tren Stabil (Perubahan Minimal),True
+6,2026,SYN_STAB_2,Synth_S2,S2T_1,S2T_2,14.5,14.85,0.35,-2.41,stabil,Tren Stabil (Perubahan Minimal),True
+7,2026,P10T_1->P10T_4,Patient_10,P10T_1,P10T_4,12.4,14.45,2.05,-16.53,meningkat,Tren Meningkat (Area Luka Membesar),False
+8,2026,P16T_1->P16T_4,Patient_16,P16T_1,P16T_4,19.84,28.09,8.25,-41.58,meningkat,Tren Meningkat (Area Luka Membesar),False
+9,2026,P10T_1->P10T_3,Patient_10,P10T_1,P10T_3,12.4,21.77,9.37,-75.56,meningkat,Tren Meningkat (Area Luka Membesar),False
+10,2026,P10T_1->P10T_2,Patient_10,P10T_1,P10T_2,12.4,27.89,15.49,-124.92,meningkat,Tren Meningkat (Area Luka Membesar),False
+11,2026,SYN_STAB_1,Synth_S1,S1T_1,S1T_2,10.0,9.8,-0.2,2.0,stabil,Tren Stabil (Perubahan Minimal),True
+12,2026,P25T_1->P25T_4,Patient_25,P25T_1,P25T_4,1.2,0.93,-0.27,22.5,menurun,Tren Menurun (Area Luka Mengecil),False
+13,2026,P16T_1->P16T_5,Patient_16,P16T_1,P16T_5,19.84,18.12,-1.72,8.67,menurun,Tren Menurun (Area Luka Mengecil),False
+14,2026,P23T_1->P23T_3,Patient_23,P23T_1,P23T_3,22.77,7.34,-15.43,67.76,menurun,Tren Menurun (Area Luka Mengecil),False
+15,2026,P22T_1->P22T_2,Patient_22,P22T_1,P22T_2,1.59,2.11,0.52,-32.7,meningkat,Tren Meningkat (Area Luka Membesar),False
+16,2026,P23T_1->P23T_4,Patient_23,P23T_1,P23T_4,22.77,3.23,-19.54,85.81,menurun,Tren Menurun (Area Luka Mengecil),False
+17,2026,P23T_1->P23T_2,Patient_23,P23T_1,P23T_2,22.77,10.36,-12.41,54.5,menurun,Tren Menurun (Area Luka Mengecil),False
+18,2026,P25T_1->P25T_3,Patient_25,P25T_1,P25T_3,1.2,8.23,7.03,-585.83,meningkat,Tren Meningkat (Area Luka Membesar),False
+19,2026,P16T_1->P16T_3,Patient_16,P16T_1,P16T_3,19.84,17.61,-2.23,11.24,menurun,Tren Menurun (Area Luka Mengecil),False
+20,2026,SYN_STAB_5,Synth_S5,S5T_1,S5T_2,1.5,1.54,0.04,-2.67,stabil,Tren Stabil (Perubahan Minimal),True
+21,2026,SYN_STAB_3,Synth_S3,S3T_1,S3T_2,6.2,5.95,-0.25,4.03,stabil,Tren Stabil (Perubahan Minimal),True
+22,2026,P25T_1->P25T_2,Patient_25,P25T_1,P25T_2,1.2,7.11,5.91,-492.5,meningkat,Tren Meningkat (Area Luka Membesar),False
+23,2026,P17T_1->P17T_2,Patient_17,P17T_1,P17T_2,10.47,6.31,-4.16,39.73,menurun,Tren Menurun (Area Luka Mengecil),False
+24,2026,P10T_1->P10T_5,Patient_10,P10T_1,P10T_5,12.4,10.95,-1.45,11.69,menurun,Tren Menurun (Area Luka Mengecil),False

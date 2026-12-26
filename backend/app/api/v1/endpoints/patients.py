@@ -3,13 +3,15 @@ from pathlib import Path
 import re
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, File, Form, HTTPException, Query, Response, UploadFile, status
+from fastapi import APIRouter, File, Form, HTTPException, Query, Request, Response, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
 from app.core.database import DBSession
+from app.core.rate_limit import check_rate_limit
 from app.models.patient import Patient, Visit
 from app.schemas.patient import NextRmResponse, PatientCreate, PatientSummaryResponse
 from app.schemas.visit import VisitResponse
@@ -162,7 +164,14 @@ async def create_patient(payload: PatientCreate, db: DBSession) -> PatientSummar
         is_demo=payload.is_demo,
     )
     db.add(patient)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError as exc:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Nomor RM ini sudah terdaftar. Pilih dari tab Pasien Lama.",
+        ) from exc
 
     refreshed = await _get_patient_or_404(db, patient.rm_code)
     return build_patient_summary(refreshed)
@@ -174,6 +183,7 @@ async def create_patient(payload: PatientCreate, db: DBSession) -> PatientSummar
     status_code=status.HTTP_201_CREATED,
 )
 async def create_draft_visit(
+    request: Request,
     patient_id: str,
     db: DBSession,
     visit_date: Annotated[date, Form(description="Tanggal kunjungan dari form H3")],
@@ -183,6 +193,7 @@ async def create_draft_visit(
         bool, Form(description="Konfirmasi keseragaman jarak dan sudut pemotretan")
     ] = False,
 ) -> VisitResponse:
+    check_rate_limit(request, "upload", settings.rate_limit_upload_per_minute)
     if not distance_confirmed:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,

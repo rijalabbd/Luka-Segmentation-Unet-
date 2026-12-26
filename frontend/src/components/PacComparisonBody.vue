@@ -135,9 +135,13 @@ const otherWarnings = computed(() =>
 
 <style scoped>
 .panel {
-  background: var(--surface);
+  background: #ffffff;
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 22px;
+  box-shadow:
+    0 6px 18px -12px rgba(35, 33, 30, 0.1);
 }
 .metric {
   padding: 18px 20px;
@@ -156,26 +160,24 @@ const otherWarnings = computed(() =>
 }
 .m-label {
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--text-2);
 }
 .modebadge {
-  font-size: 14px;
-  font-weight: 700;
-  padding: 3px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 4px 11px;
   border-radius: 999px;
-  border: 1px solid;
+  border: 0;
   white-space: nowrap;
 }
 .modebadge.cal {
   color: var(--green);
   background: var(--green-bg);
-  border-color: var(--green-bd);
 }
 .modebadge.rel {
-  color: var(--navy);
-  background: var(--teal-soft);
-  border-color: #bfdcdc;
+  color: var(--teal);
+  background: #ebf2ee;
 }
 .info-pop {
   position: relative;
@@ -183,13 +185,13 @@ const otherWarnings = computed(() =>
 }
 .info-pop summary {
   list-style: none;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 999px;
-  border: 1px solid var(--border-strong);
-  background: var(--bg);
-  color: var(--navy);
-  font-size: 14px;
+  border: 0;
+  background: #ebf2ee;
+  color: var(--teal);
+  font-size: 13px;
   font-weight: 700;
   display: grid;
   place-items: center;
@@ -200,7 +202,8 @@ const otherWarnings = computed(() =>
   display: none;
 }
 .info-pop summary:hover {
-  border-color: var(--navy);
+  background: var(--teal);
+  color: #ffffff;
 }
 .info-pop-body {
   position: absolute;
@@ -209,51 +212,55 @@ const otherWarnings = computed(() =>
   width: min(260px, 75vw);
   z-index: 15;
   padding: 10px 12px;
-  background: var(--surface);
+  background: #fdfbf7;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  box-shadow: 0 8px 20px rgba(15, 41, 66, 0.14);
+  border-radius: 12px;
+  box-shadow: 0 10px 26px rgba(35, 33, 30, 0.12);
   font-size: 14px;
   line-height: 1.5;
   color: var(--text-2);
 }
 .status-hero {
   margin-top: 12px;
-  padding: 14px 16px;
-  border-radius: 8px;
-  border: 1px solid var(--green-bd);
-  background: var(--green-bg);
-  color: var(--green);
-}
-.status-hero.flat {
-  color: var(--amber);
-  background: var(--amber-bg);
-  border-color: var(--amber-bd);
-}
-.status-hero.up {
-  color: var(--error);
-  background: var(--error-bg);
-  border-color: var(--error-bd);
-}
-.status-hero.na {
-  color: var(--text-2);
-  background: #f1f5f9;
-  border-color: var(--border-strong);
+  padding: 12px 0 4px;
+  border: 0;
+  border-top: 1px solid #e5ddd0;
+  border-radius: 0;
+  background: transparent;
 }
 .status-main {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 20px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--green-bg);
+  color: var(--green);
+  font-size: 16px;
   font-weight: 700;
   line-height: 1.25;
 }
+.status-hero.flat .status-main {
+  color: var(--amber);
+  background: var(--amber-bg);
+}
+.status-hero.up .status-main {
+  color: var(--error);
+  background: var(--error-bg);
+}
+.status-hero.na .status-main {
+  color: var(--text-2);
+  background: #f4efe7;
+}
 .status-arrow {
-  font-size: 22px;
+  font-size: 19px;
   line-height: 1;
 }
 .status-neutral {
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   font-size: 14px;
   font-weight: 500;
   color: var(--text-2);
@@ -262,22 +269,23 @@ const otherWarnings = computed(() =>
 .warn,
 .info-box {
   margin-top: 12px;
-  padding: 10px 12px;
+  padding: 10px 0 0;
   font-size: 14px;
   line-height: 1.5;
   color: var(--amber);
-  background: var(--amber-bg);
-  border: 1px solid var(--amber-bd);
-  border-radius: 8px;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid #dfc092;
+  border-radius: 0;
 }
 .info-box.neutral {
   color: var(--navy);
-  background: var(--teal-soft);
-  border-color: #bfdcdc;
+  background: transparent;
+  border-top-color: rgba(46, 94, 84, 0.3);
 }
 .warn.strong {
-  border-width: 2px;
-  border-color: var(--amber);
+  border-top-width: 2px;
+  border-top-color: var(--amber);
 }
 .warn b,
 .info-box b {

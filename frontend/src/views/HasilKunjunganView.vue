@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import '@fontsource/poppins/400.css'
+import '@fontsource/poppins/500.css'
+import '@fontsource/poppins/600.css'
+import '@fontsource/poppins/700.css'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   ApiError,
-  checkServerHealth,
   confirmVisit,
   deleteVisit,
   fetchPatient,
@@ -11,21 +14,24 @@ import {
   fetchVisit,
   resolveStorageUrl,
 } from '@/api/patients'
+import { setClinicalContext } from '@/composables/useClinicalContext'
 import type { PatientSummary, VisitRecord } from '@/types/patient'
 import PacFinalCard from '@/components/PacFinalCard.vue'
 import PacPreviewCard from '@/components/PacPreviewCard.vue'
 import NarrativeTabs from '@/components/NarrativeTabs.vue'
 import RulerCalibration from '@/components/RulerCalibration.vue'
 import VisitActionModals from '@/components/VisitActionModals.vue'
+import WarmAmbientBg from '@/components/WarmAmbientBg.vue'
+import { copyTextToClipboard } from '@/utils/clipboard'
 import { formatDateID, formatDecimalID } from '@/utils/formatters'
+
+const BASELINE_WOUND_CARE_TEXT =
+  'Jaga balutan luka tetap bersih dan kering, kurangi tumpuan atau tekanan berlebih pada area ulkus, serta patuhi jadwal kontrol rutin bersama perawat atau dokter.'
 
 const route = useRoute()
 const router = useRouter()
 
 const visitId = computed(() => Number(route.params.visitId))
-
-const serverOnline = ref<boolean | null>(null)
-const healthLabel = ref('Memeriksa server...')
 
 const visit = ref<VisitRecord | null>(null)
 const patient = ref<PatientSummary | null>(null)
@@ -47,6 +53,16 @@ const isBaselineVisit = computed(() => {
   return visit.value.visit_index === 1
 })
 
+const isZeroArea = computed(() =>
+  Boolean(visit.value && (visit.value.n_wound_px <= 0 || visit.value.area_pct <= 0)),
+)
+const isZeroBaseline = computed(
+  () => isDraft.value && isBaselineVisit.value && isZeroArea.value,
+)
+const isZeroFollowUp = computed(
+  () => isDraft.value && !isBaselineVisit.value && isZeroArea.value,
+)
+
 const displayVisitNumber = computed(() => {
   if (!visit.value) return 1
   if (visit.value.visit_index !== null) return visit.value.visit_index
@@ -65,6 +81,12 @@ const statusChipClass = computed(() => {
 
 const guidanceBanner = computed(() => {
   if (!visit.value) return null
+  if (isZeroBaseline.value) {
+    return {
+      cls: 'draft',
+      text: 'Area luka tidak terdeteksi (0,0%) pada pemeriksaan pertama. Silakan pilih Foto Ulang agar acuan awal valid.',
+    }
+  }
   if (isDraft.value) {
     return {
       cls: 'draft',
@@ -107,6 +129,14 @@ const baselinePhotoDisplayUrl = computed(() => {
   return resolveStorageUrl(base.overlay_path || base.image_path)
 })
 
+const hasAnyPhoto = computed(() =>
+  Boolean(
+    isBaselineVisit.value
+      ? originalImageUrl.value || segmentationDisplayUrl.value
+      : baselinePhotoDisplayUrl.value || segmentationDisplayUrl.value,
+  ),
+)
+
 const woundPixelsText = computed(() => {
   const n = visit.value?.n_wound_px ?? 0
   return Math.round(n).toLocaleString('id-ID')
@@ -121,6 +151,7 @@ const saveModalError = ref('')
 const discardModalError = ref('')
 const isConfirming = ref(false)
 const isDiscarding = ref(false)
+const hasUnsavedCalibration = ref(false)
 
 const saveOpenerRef = ref<HTMLButtonElement | null>(null)
 const discardOpenerRef = ref<HTMLButtonElement | null>(null)
@@ -137,7 +168,18 @@ const saveModalDescription = computed(() => {
 function showToast(msg: string) {
   toastMessage.value = msg
   if (toastTimer) clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => { toastMessage.value = '' }, 2000)
+  const wordCount = msg.trim().split(/\s+/).filter(Boolean).length
+  const durationMs = Math.max(4500, wordCount * 400 + 2000)
+  toastTimer = setTimeout(() => { toastMessage.value = '' }, durationMs)
+}
+
+async function handleCopyBaselineGuide() {
+  const copied = await copyTextToClipboard(BASELINE_WOUND_CARE_TEXT)
+  showToast(
+    copied
+      ? 'Panduan perawatan luka disalin ke papan klip.'
+      : 'Gagal menyalin otomatis. Silakan sorot teks lalu salin manual.',
+  )
 }
 
 function handleVisitUpdated(updated: VisitRecord) {
@@ -176,7 +218,7 @@ async function handleConfirmAndSave() {
   saveModalError.value = ''
   isConfirming.value = true
   try {
-    const confirmZero = visit.value.n_wound_px <= 0 || visit.value.area_pct <= 0
+    const confirmZero = isZeroFollowUp.value
     const confirmed = await confirmVisit(visit.value.id, confirmZero)
     visit.value = confirmed
     showSaveModal.value = false
@@ -186,6 +228,13 @@ async function handleConfirmAndSave() {
     } catch {
       // Abaikan jika pemuatan ulang daftar final gagal; kunjungan utama sudah tersimpan
     }
+    setClinicalContext({
+      patientId: confirmed.patient_id,
+      patientName: patient.value?.nama ?? null,
+      visitIndex: confirmed.visit_index ?? displayVisitNumber.value,
+      visitStatus: confirmed.status,
+      location: patient.value?.lokasi ?? null,
+    })
   } catch (err) {
     saveModalError.value =
       err instanceof ApiError ? err.message : 'Terjadi kesalahan saat menyimpan kunjungan.'
@@ -211,7 +260,9 @@ async function handleDiscardAndRetake() {
 }
 
 async function loadPageData() {
-  if (!Number.isFinite(visitId.value) || visitId.value <= 0) {
+  document.title = 'Hasil Pemeriksaan Luka · WoundAI'
+  hasUnsavedCalibration.value = false
+  if (!Number.isInteger(visitId.value) || visitId.value <= 0) {
     loadError.value = 'ID kunjungan tidak valid.'
     isLoading.value = false
     return
@@ -220,25 +271,23 @@ async function loadPageData() {
   isLoading.value = true
   loadError.value = ''
 
-  checkServerHealth()
-    .then((h) => {
-      serverOnline.value = h.status === 'ok'
-      healthLabel.value = h.status === 'ok' ? 'Server terhubung' : 'Server tidak terhubung'
-    })
-    .catch(() => {
-      serverOnline.value = false
-      healthLabel.value = 'Server tidak terhubung'
-    })
-
   try {
     const v = await fetchVisit(visitId.value)
     visit.value = v
+    document.title = `Hasil Kunjungan ${v.patient_id} · WoundAI`
     const [p, finals] = await Promise.all([
       fetchPatient(v.patient_id),
       fetchPatientVisits(v.patient_id, 'final'),
     ])
     patient.value = p
     finalVisits.value = finals
+    setClinicalContext({
+      patientId: v.patient_id,
+      patientName: p?.nama ?? null,
+      visitIndex: displayVisitNumber.value,
+      visitStatus: v.status,
+      location: p?.lokasi ?? null,
+    })
   } catch (err) {
     loadError.value = err instanceof ApiError ? err.message : 'Gagal memuat detail kunjungan.'
   } finally {
@@ -247,58 +296,47 @@ async function loadPageData() {
 }
 
 onMounted(() => loadPageData())
-onBeforeUnmount(() => { if (toastTimer) clearTimeout(toastTimer) })
+onBeforeUnmount(() => {
+  if (toastTimer) clearTimeout(toastTimer)
+})
 watch(() => route.params.visitId, () => loadPageData())
 </script>
 
 <template>
   <div class="h4-page">
+    <WarmAmbientBg variant="workspace" />
     <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
-
-    <header class="topbar">
-      <div class="topbar-in">
-        <RouterLink class="brand" to="/" aria-label="WoundAI, ke Beranda">
-          <span class="brand-mark" aria-hidden="true">+</span>
-          <span>
-            <span class="brand-name">WoundAI</span>
-            <span class="brand-sub">Pemantauan Ulkus Kusta</span>
-          </span>
-        </RouterLink>
-        <div class="topright">
-          <div class="sys" role="status">
-            <span class="dot" :class="{ offline: serverOnline === false }" aria-hidden="true"></span>
-            <span>{{ healthLabel }}</span>
-          </div>
-          <nav class="topnav" aria-label="Navigasi utama">
-            <RouterLink to="/">Beranda</RouterLink>
-            <RouterLink to="/pemeriksaan" aria-current="page">Pemeriksaan</RouterLink>
-          </nav>
-        </div>
-      </div>
-    </header>
 
     <main id="main-content" class="main-container">
       <nav class="crumb" aria-label="Breadcrumb">
         <RouterLink
-          :to="visit ? `/pemeriksaan/${encodeURIComponent(visit.patient_id)}/unggah` : '/pemeriksaan'"
+          v-if="visit && !isDraft"
+          id="crumbBackLink"
+          :to="`/pasien/${encodeURIComponent(visit.patient_id)}`"
         >
           <span aria-hidden="true">←</span>
-          {{ visit ? 'Kembali ke Unggah Foto' : 'Kembali ke Pilih Pasien' }}
+          Kembali ke Riwayat {{ visit.patient_id }}
         </RouterLink>
-        <template v-if="visit">
-          <span aria-hidden="true">/</span>
+        <template v-else-if="visit">
           <RouterLink
-            v-if="!isDraft"
-            :to="`/pasien/${encodeURIComponent(visit.patient_id)}`"
+            id="crumbBackLink"
+            :to="`/pemeriksaan/${encodeURIComponent(visit.patient_id)}/unggah`"
           >
-            Riwayat {{ visit.patient_id }}
+            <span aria-hidden="true">←</span>
+            Kembali ke Unggah Foto
           </RouterLink>
-          <span v-else aria-current="page">{{ visit.patient_id }}</span>
+          <span class="crumb-sep" aria-hidden="true">/</span>
+          <span aria-current="page">{{ visit.patient_id }}</span>
         </template>
+        <RouterLink v-else id="crumbBackLink" to="/pemeriksaan">
+          <span aria-hidden="true">←</span>
+          Kembali ke Pilih Pasien
+        </RouterLink>
       </nav>
 
       <div class="title-row">
         <div>
+          <span class="k-accent-bar" aria-hidden="true"></span>
           <h1>Hasil Pemeriksaan Luka</h1>
           <div v-if="visit" class="visit-meta">
             <span id="visitMeta">
@@ -325,15 +363,16 @@ watch(() => route.params.visitId, () => loadPageData())
 
       <div v-else-if="visit" class="h4-workspace">
         <section class="patient" aria-label="Informasi pasien">
-          <div class="p-row-id">
+          <span class="p-accent-bar" aria-hidden="true"></span>
+          <div class="p-line">
             <span class="rm">{{ visit.patient_id }}</span>
             <span v-if="patient?.nama" class="p-name">{{ patient.nama }}</span>
-          </div>
-          <div v-if="patientAttrs.length" class="p-row-attrs">
-            <span v-for="(attr, idx) in patientAttrs" :key="idx">{{ attr }}</span>
-          </div>
-          <div v-if="patient?.lokasi" class="p-loc">
-            Lokasi ulkus: <b>{{ patient.lokasi }}</b>
+            <span v-if="patientAttrs.length" class="p-row-attrs">
+              <span v-for="(attr, idx) in patientAttrs" :key="idx">{{ attr }}</span>
+            </span>
+            <span v-if="patient?.lokasi" class="p-loc">
+              Lokasi ulkus: <b>{{ patient.lokasi }}</b>
+            </span>
           </div>
         </section>
 
@@ -357,7 +396,7 @@ watch(() => route.params.visitId, () => loadPageData())
                     </div>
                   </details>
                 </div>
-                <div class="viz-controls">
+                <div v-if="hasAnyPhoto" class="viz-controls">
                   <div class="legend">
                     <span class="sw" aria-hidden="true"></span>
                     <span>Batas luka (garis hijau)</span>
@@ -377,7 +416,11 @@ watch(() => route.params.visitId, () => loadPageData())
                       v-if="baselinePhotoDisplayUrl"
                       id="imgBaseline"
                       :src="baselinePhotoDisplayUrl"
-                      alt="Foto luka pada pemeriksaan pertama sebagai pembanding awal"
+                      :alt="
+                        showMaskOverlay
+                          ? 'Foto luka pada pemeriksaan pertama sebagai pembanding awal'
+                          : 'Foto asli luka pada pemeriksaan pertama sebagai pembanding awal'
+                      "
                     />
                     <span v-else class="m-sub">Foto awal tidak tersedia</span>
                   </div>
@@ -391,7 +434,11 @@ watch(() => route.params.visitId, () => loadPageData())
                         id="imgSegmentation"
                         :key="segmentationDisplayUrl"
                         :src="segmentationDisplayUrl"
-                        alt="Foto luka pemeriksaan sekarang dengan garis hijau batas luka"
+                        :alt="
+                          showMaskOverlay
+                            ? 'Foto luka pemeriksaan sekarang dengan garis hijau batas luka'
+                            : 'Foto asli luka pemeriksaan sekarang'
+                        "
                       />
                       <span v-else key="no-seg-follow" class="m-sub">Foto pemeriksaan tidak tersedia</span>
                     </Transition>
@@ -421,7 +468,11 @@ watch(() => route.params.visitId, () => loadPageData())
                         id="imgSegmentation"
                         :key="segmentationDisplayUrl"
                         :src="segmentationDisplayUrl"
-                        alt="Foto luka dengan garis hijau batas luka"
+                        :alt="
+                          showMaskOverlay
+                            ? 'Foto luka dengan garis hijau batas luka'
+                            : 'Foto asli luka pada pemeriksaan pertama'
+                        "
                       />
                       <span v-else key="no-seg-base" class="m-sub">Foto batas luka tidak tersedia</span>
                     </Transition>
@@ -437,6 +488,7 @@ watch(() => route.params.visitId, () => loadPageData())
               @updated="handleVisitUpdated"
               @conflict="handleCalibrationConflict"
               @notify="showToast"
+              @dirty-change="hasUnsavedCalibration = $event"
             />
           </div>
 
@@ -447,6 +499,7 @@ watch(() => route.params.visitId, () => loadPageData())
               :baseline-visit="baselineFinalVisit"
               :current-area-pct="visit.area_pct"
               :current-area-cm2="visit.area_cm2"
+              :is-zero-follow-up-area="isZeroFollowUp"
             />
             <PacFinalCard
               v-else-if="!isDraft"
@@ -497,6 +550,26 @@ watch(() => route.params.visitId, () => loadPageData())
           @notify="showToast"
         />
 
+        <section
+          v-if="!isDraft && isBaselineVisit"
+          id="baselineWoundCareGuide"
+          class="panel baseline-care-card"
+          aria-labelledby="baseline-care-title"
+        >
+          <div class="baseline-care-head">
+            <h2 id="baseline-care-title">Panduan Umum Perawatan Luka</h2>
+            <button
+              id="btnCopyBaselineGuide"
+              class="btn-guide-copy"
+              type="button"
+              @click="handleCopyBaselineGuide"
+            >
+              Salin panduan
+            </button>
+          </div>
+          <p class="baseline-care-body">{{ BASELINE_WOUND_CARE_TEXT }}</p>
+        </section>
+
         <div v-if="isDraft" id="actions" class="actions">
           <div class="btn-row">
             <button
@@ -513,6 +586,7 @@ watch(() => route.params.visitId, () => loadPageData())
               ref="saveOpenerRef"
               class="btn btn-primary"
               type="button"
+              :disabled="isZeroBaseline"
               @click="openSaveModal"
             >
               Setujui dan Simpan
@@ -550,6 +624,8 @@ watch(() => route.params.visitId, () => loadPageData())
       :is-discarding="isDiscarding"
       :save-error="saveModalError"
       :discard-error="discardModalError"
+      :require-zero-area-confirm="isZeroFollowUp"
+      :has-unsaved-calibration="hasUnsavedCalibration"
       @close="closeModals"
       @confirm-save="handleConfirmAndSave"
       @confirm-discard="handleDiscardAndRetake"

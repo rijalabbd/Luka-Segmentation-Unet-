@@ -180,10 +180,10 @@ function handleKeydown(event: KeyboardEvent) {
   width: 100%;
   height: auto;
   max-height: 280px;
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
+  border: 0;
+  border-radius: 16px;
   overflow: hidden;
-  background: #f8fafc;
+  background: rgba(232, 246, 243, 0.62);
   user-select: none;
 }
 .frame.ghost-interactive {
@@ -254,7 +254,12 @@ function handleKeydown(event: KeyboardEvent) {
   flex: none;
 }
 .fcheck {
-  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(15, 118, 110, 0.1);
+  font-size: 12.5px;
   color: var(--ok);
   font-weight: 600;
 }
@@ -262,20 +267,24 @@ function handleKeydown(event: KeyboardEvent) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 36px;
-  padding: 0 12px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 15px;
   font: inherit;
   font-size: 13px;
   font-weight: 600;
-  border-radius: var(--radius);
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
+  border-radius: 999px;
+  border: 0;
+  background: rgba(15, 118, 110, 0.11);
   color: var(--navy);
   cursor: pointer;
+  transition:
+    background-color 180ms,
+    color 180ms;
 }
 .btn:hover:not(:disabled) {
-  border-color: var(--navy);
-  background: var(--bg);
+  background: var(--teal);
+  color: #ffffff;
 }
 .btn:focus-visible {
   outline: 2px solid var(--navy);

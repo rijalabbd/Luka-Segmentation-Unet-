@@ -1,0 +1,40 @@
+{
+  "arch": "resnet34_pretrained",
+  "norm": "zero_one",
+  "seed": 42,
+  "split": "v1",
+  "parameters": 24860105,
+  "batch_size": 8,
+  "best_epoch": 14,
+  "epochs_ran": 29,
+  "best_val_dice": 0.7783502319651834,
+  "test_metrics": {
+    "test_samples": 23,
+    "mean_dice": 0.6219647182359477,
+    "std_dice": 0.28144075296105314,
+    "median_dice": 0.7482733987279431,
+    "mean_iou": 0.5069615461942601,
+    "std_iou": 0.27513185302557136,
+    "median_iou": 0.5977929992431641,
+    "mean_precision": 0.5827468273594772,
+    "std_precision": 0.3126362409108517,
+    "mean_recall": 0.7934195936589546,
+    "std_recall": 0.19537309210282117,
+    "mean_relative_area_error": 1.9395896696544954,
+    "median_relative_area_error": 0.26661087866108785,
+    "mean_inference_time_ms": 46.64696085914645,
+    "median_inference_time_ms": 23.789600003510714
+  },
+  "data_meta": {
+    "train_samples": 98,
+    "val_samples": 20,
+    "test_samples": 23
+  },
+  "duration_sec": 1005.9063263999997,
+  "pytorch_version": "2.6.0+cu124",
+  "cuda_version": "12.4",
+  "driver_version": "596.36",
+  "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "peak_vram_mb": 692.1005859375,
+  "threshold": 0.5
+}

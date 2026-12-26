@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 const props = defineProps<{
   activeRefTab: 'baseline' | 'latest';
@@ -19,6 +19,15 @@ const emit = defineEmits<{
 }>();
 
 const isZoomOpen = ref(false);
+const openBtnRef = ref<HTMLButtonElement | null>(null);
+const closeBtnRef = ref<HTMLButtonElement | null>(null);
+
+watch(isZoomOpen, (open) => {
+  nextTick(() => {
+    if (open) closeBtnRef.value?.focus();
+    else openBtnRef.value?.focus();
+  });
+});
 
 const refTitle = computed(() => {
   const prefix = props.activeRefTab === 'latest' && props.hasDistinctLatest ? 'Foto terakhir' : 'Foto awal';
@@ -59,62 +68,84 @@ onBeforeUnmount(() => {
 <template>
   <section id="ref" class="ref-panel" aria-label="Foto pembanding">
     <template v-if="activeImageUrl">
-      <div class="ref-compact-row">
-        <Transition name="ref-swap" mode="out-in">
-          <img
-            id="ref-img"
-            :key="displayedImageUrl || activeImageUrl || activeRefTab"
-            class="ref-thumb-sm"
-            :src="displayedImageUrl || activeImageUrl"
-            :alt="refTitle"
-            @click="isZoomOpen = true"
-          />
-        </Transition>
+      <div class="ref-stage">
+        <div class="ref-head">
+          <div class="ref-compact-body">
+            <span class="ref-kicker" aria-hidden="true">
+              <span class="ref-kicker-dot"></span>
+              Acuan Visual
+            </span>
+            <p class="ref-caption">{{ refTitle }}</p>
+            <button
+              v-if="hasDistinctLatest"
+              type="button"
+              class="ref-switch"
+              @click="toggleRefSource"
+            >
+              {{ activeRefTab === 'latest' ? 'Lihat foto awal' : `Lihat foto terakhir (${latestShortDate})` }}
+            </button>
+          </div>
 
-        <div class="ref-compact-body">
-          <p class="ref-caption">{{ refTitle }}</p>
           <button
-            v-if="hasDistinctLatest"
+            id="ref-open"
+            ref="openBtnRef"
             type="button"
-            class="ref-switch"
-            @click="toggleRefSource"
+            class="btn ref-open-btn"
+            :aria-label="`Perbesar ${refTitle}`"
+            @click="isZoomOpen = true"
           >
-            {{ activeRefTab === 'latest' ? 'Lihat foto awal' : `Lihat foto terakhir (${latestShortDate})` }}
+            Perbesar
           </button>
         </div>
 
-        <button
-          id="ref-open"
-          type="button"
-          class="btn ref-open-btn"
-          :aria-label="`Perbesar ${refTitle}`"
-          @click="isZoomOpen = true"
-        >
-          Perbesar
-        </button>
+        <div class="ref-frame" @click="isZoomOpen = true">
+          <span class="ref-corner tl" aria-hidden="true"></span>
+          <span class="ref-corner tr" aria-hidden="true"></span>
+          <span class="ref-corner bl" aria-hidden="true"></span>
+          <span class="ref-corner br" aria-hidden="true"></span>
+          <Transition name="ref-swap" mode="out-in">
+            <img
+              id="ref-img"
+              :key="displayedImageUrl || activeImageUrl || activeRefTab"
+              class="ref-thumb-sm"
+              :src="displayedImageUrl || activeImageUrl"
+              :alt="refTitle"
+            />
+          </Transition>
+        </div>
       </div>
 
       <p v-if="missingPhotoSentence" class="ref-missing ref-missing-sub">{{ missingPhotoSentence }}</p>
     </template>
 
     <template v-else>
-      <p class="ref-missing">
-        {{
-          comparisonSentence ||
-          'Belum ada foto pembanding dari kunjungan sebelumnya. Ikuti panduan foto di bawah.'
-        }}
-      </p>
-      <p v-if="missingPhotoSentence" class="ref-missing ref-missing-sub">
-        {{ missingPhotoSentence }}
-      </p>
-      <button
-        v-if="hasDistinctLatest"
-        type="button"
-        class="ref-switch"
-        @click="toggleRefSource"
-      >
-        {{ activeRefTab === 'latest' ? 'Lihat foto awal' : `Lihat foto terakhir (${latestShortDate})` }}
-      </button>
+      <div class="ref-empty-stage">
+        <div class="ref-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3.5" y="5" width="17" height="14" rx="2.5" />
+            <circle cx="9" cy="10" r="1.6" />
+            <path d="m20.5 15.2-4.4-4.2L7 19" />
+          </svg>
+        </div>
+
+        <p class="ref-missing">
+          {{
+            comparisonSentence ||
+            'Belum ada foto pembanding dari kunjungan sebelumnya. Ikuti panduan foto di bawah.'
+          }}
+        </p>
+        <p v-if="missingPhotoSentence" class="ref-missing ref-missing-sub">
+          {{ missingPhotoSentence }}
+        </p>
+        <button
+          v-if="hasDistinctLatest"
+          type="button"
+          class="ref-switch"
+          @click="toggleRefSource"
+        >
+          {{ activeRefTab === 'latest' ? 'Lihat foto awal' : `Lihat foto terakhir (${latestShortDate})` }}
+        </button>
+      </div>
     </template>
 
     <Teleport to="body">
@@ -131,7 +162,7 @@ onBeforeUnmount(() => {
           <div class="modal wide">
             <div class="cap">
               <h2>{{ refTitle }}</h2>
-              <button id="z-close" type="button" class="btn" @click="isZoomOpen = false">Tutup</button>
+              <button id="z-close" ref="closeBtnRef" type="button" class="btn" @click="isZoomOpen = false">Tutup</button>
             </div>
             <img :src="displayedImageUrl" :alt="refTitle" />
             <label v-if="activeOverlayUrl" class="contour-toggle">
@@ -154,26 +185,120 @@ onBeforeUnmount(() => {
 .ref-panel {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  height: 100%;
 }
-.ref-compact-row {
+.ref-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 0;
+  border-radius: 18px;
+  background: #faf7f2;
+}
+.ref-head {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
+}
+.ref-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--teal);
+}
+.ref-kicker-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--teal);
+}
+.ref-frame {
+  position: relative;
+  width: 100%;
+  height: clamp(180px, 33vh, 305px);
+  border-radius: 14px;
+  background: #ffffff;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.ref-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: rgba(46, 94, 84, 0.32);
+  border-style: solid;
+  border-width: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.ref-corner.tl {
+  top: 8px;
+  left: 8px;
+  border-top-width: 2px;
+  border-left-width: 2px;
+  border-top-left-radius: 5px;
+}
+.ref-corner.tr {
+  top: 8px;
+  right: 8px;
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-top-right-radius: 5px;
+}
+.ref-corner.bl {
+  bottom: 8px;
+  left: 8px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+  border-bottom-left-radius: 5px;
+}
+.ref-corner.br {
+  bottom: 8px;
+  right: 8px;
+  border-bottom-width: 2px;
+  border-right-width: 2px;
+  border-bottom-right-radius: 5px;
 }
 .ref-thumb-sm {
-  width: 64px;
-  height: 64px;
-  object-fit: cover;
-  border-radius: 6px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
-  flex: none;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 10px;
+  border: 0;
+  background: transparent;
+  display: block;
   cursor: zoom-in;
+}
+.ref-empty-stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  min-height: 215px;
+  padding: 20px 18px;
+  border: 0;
+  border-radius: 18px;
+  background: #faf7f2;
+}
+.ref-empty-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: #ffffff;
+  color: var(--teal);
+  display: grid;
+  place-items: center;
+}
+.ref-empty-icon svg {
+  width: 22px;
+  height: 22px;
 }
 .ref-compact-body {
   flex: 1 1 auto;
@@ -185,19 +310,52 @@ onBeforeUnmount(() => {
 .ref-caption {
   margin: 0;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--navy);
   line-height: 1.3;
 }
 .ref-open-btn {
   flex: none;
-  padding: 0 12px;
+  padding: 0 14px;
+}
+@media (max-width: 759px) {
+  .ref-stage {
+    flex-direction: row;
+    align-items: center;
+    padding: 10px 12px;
+  }
+  .ref-head {
+    order: 2;
+    flex: 1;
+  }
+  .ref-frame {
+    order: 1;
+    width: 60px;
+    height: 60px;
+    flex: none;
+    border-radius: 12px;
+  }
+  .ref-corner {
+    display: none;
+  }
+  .ref-thumb-sm {
+    object-fit: cover;
+  }
+  .ref-empty-stage {
+    min-height: 0;
+    padding: 14px;
+  }
+  .ref-empty-mograph {
+    width: 128px;
+    height: 68px;
+  }
 }
 .contour-toggle {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-top: 10px;
+  min-height: 44px;
+  margin-top: 8px;
   font-size: 13.5px;
   font-weight: 500;
   color: var(--navy);
@@ -206,14 +364,18 @@ onBeforeUnmount(() => {
 .contour-toggle input {
   width: 18px;
   height: 18px;
-  accent-color: var(--navy);
+  accent-color: var(--teal);
   cursor: pointer;
 }
 .ref-switch {
   align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   background: none;
   border: 0;
-  padding: 4px 0;
+  padding: 0 4px;
+  margin: -6px 0;
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -241,15 +403,19 @@ onBeforeUnmount(() => {
   color: var(--text-muted);
 }
 .modal-back {
-  --navy: #0f2942;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
+  --navy: #243b35;
+  --teal: #2e5e54;
+  --border: #e5ddd0;
+  --border-strong: #cec3b2;
   --surface: #ffffff;
-  --bg: #f8fafc;
-  --radius: 6px;
+  --bg: #faf7f2;
+  --radius: 12px;
+  --sans: 'Poppins', Inter, system-ui, sans-serif;
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.55);
+  background: rgba(35, 33, 30, 0.4);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   display: grid;
   place-items: center;
   padding: 16px;
@@ -257,19 +423,22 @@ onBeforeUnmount(() => {
   font-family: var(--sans);
 }
 .modal.wide {
-  background: #fff;
-  border-radius: 10px;
+  background: #ffffff;
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid var(--border);
+  border-radius: 20px;
   max-width: 760px;
   width: 100%;
-  padding: 18px;
-  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+  padding: 20px;
+  box-shadow: 0 24px 56px -14px rgba(35, 33, 30, 0.2);
 }
 .modal.wide img {
   display: block;
   width: 100%;
   max-height: 70vh;
   object-fit: contain;
-  border-radius: 6px;
+  border-radius: 12px;
   border: 1px solid var(--border);
 }
 .modal.wide .cap {
@@ -282,6 +451,7 @@ onBeforeUnmount(() => {
 .modal.wide .cap h2 {
   margin: 0;
   font-size: 16px;
+  font-weight: 600;
   color: var(--navy);
 }
 .btn {
@@ -290,19 +460,22 @@ onBeforeUnmount(() => {
   justify-content: center;
   min-height: 44px;
   min-width: 44px;
-  padding: 0 14px;
+  padding: 0 15px;
   font: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
-  border-radius: var(--radius);
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
-  color: var(--navy);
+  border-radius: 999px;
+  border: 0;
+  background: #ebf2ee;
+  color: var(--teal);
   cursor: pointer;
+  transition:
+    background-color 180ms,
+    color 180ms;
 }
 .btn:hover {
-  border-color: var(--navy);
-  background: var(--bg);
+  background: var(--teal);
+  color: #ffffff;
 }
 .btn:focus-visible {
   outline: 2px solid var(--navy);

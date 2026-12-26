@@ -8,9 +8,12 @@ interface Props {
   baselineVisit: VisitRecord | null
   currentAreaPct: number
   currentAreaCm2: number | null
+  isZeroFollowUpArea?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  isZeroFollowUpArea: false,
+})
 
 const isCalibratedBasis = computed(() => props.preview.pac_basis === 'calibrated')
 
@@ -34,5 +37,6 @@ const sekarangArea = computed(() =>
     :warnings="preview.warnings"
     :awal-area="awalArea"
     :sekarang-area="sekarangArea"
+    :is-zero-follow-up-area="isZeroFollowUpArea"
   />
 </template>

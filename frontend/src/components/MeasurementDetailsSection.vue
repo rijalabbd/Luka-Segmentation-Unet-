@@ -136,9 +136,12 @@ function warningsText(v: VisitRecord): string {
 
 <style scoped>
 .card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: blur(14px) saturate(1.35);
+  backdrop-filter: blur(14px) saturate(1.35);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 20px;
+  box-shadow: 0 14px 34px -18px rgba(11, 46, 51, 0.12);
 }
 .details-card {
   margin-top: 16px;
@@ -149,9 +152,9 @@ function warningsText(v: VisitRecord): string {
   justify-content: space-between;
   gap: 12px;
   min-height: 44px;
-  padding: 12px 18px;
+  padding: 12px 20px;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--navy);
   cursor: pointer;
   list-style: none;
@@ -160,8 +163,8 @@ function warningsText(v: VisitRecord): string {
   display: none;
 }
 .details-summary:hover {
-  background: var(--bg);
-  border-radius: 8px;
+  background: rgba(230, 246, 242, 0.5);
+  border-radius: 20px;
 }
 .details-card[open] .details-summary {
   border-bottom: 1px solid var(--border);
@@ -179,7 +182,7 @@ function warningsText(v: VisitRecord): string {
   transform: rotate(180deg);
 }
 .details-body {
-  padding: 14px 18px 18px;
+  padding: 14px 20px 18px;
 }
 .formula {
   margin: 0 0 12px;
@@ -191,8 +194,7 @@ function warningsText(v: VisitRecord): string {
 .details-scroll {
   overflow-x: auto;
   max-width: 100%;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  border-top: 1px solid var(--border);
 }
 table {
   width: 100%;
@@ -201,10 +203,10 @@ table {
 }
 th {
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   text-align: left;
   color: var(--text-2);
-  background: var(--bg);
+  background: rgba(230, 246, 242, 0.55);
   padding: 9px 12px;
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
@@ -226,7 +228,7 @@ tr:last-child td {
 }
 .muted-sub {
   display: block;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 .warn-col {

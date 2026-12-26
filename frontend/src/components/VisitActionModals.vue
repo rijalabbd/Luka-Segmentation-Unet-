@@ -10,9 +10,14 @@ interface Props {
   isDiscarding: boolean
   saveError: string
   discardError: string
+  requireZeroAreaConfirm?: boolean
+  hasUnsavedCalibration?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  requireZeroAreaConfirm: false,
+  hasUnsavedCalibration: false,
+})
 
 const emit = defineEmits<{
   close: []
@@ -21,12 +26,23 @@ const emit = defineEmits<{
 }>()
 
 const saveConfirmRef = ref<HTMLButtonElement | null>(null)
+const confirmZeroCheckRef = ref<HTMLInputElement | null>(null)
 const discardCancelRef = ref<HTMLButtonElement | null>(null)
+const zeroAreaConfirmed = ref(false)
 
 watch(
   () => props.showSave,
   (open) => {
-    if (open) nextTick(() => saveConfirmRef.value?.focus())
+    if (open) {
+      zeroAreaConfirmed.value = false
+      nextTick(() => {
+        if (props.requireZeroAreaConfirm) {
+          confirmZeroCheckRef.value?.focus()
+        } else {
+          saveConfirmRef.value?.focus()
+        }
+      })
+    }
   },
 )
 
@@ -56,6 +72,31 @@ watch(
       >
         <h2 id="ms-t">Simpan hasil pemeriksaan?</h2>
         <p id="ms-d">{{ saveDescription }}</p>
+        <div v-if="hasUnsavedCalibration" id="unsavedCalibWarn" class="modal-warn amber" role="note">
+          <strong>Kalibrasi penggaris belum diterapkan.</strong>
+          <span>
+            Tekan Batal lalu pilih Terapkan jika ingin menyimpan dalam cm², atau lanjutkan tanpa
+            menerapkan perubahan penggaris tersebut.
+          </span>
+        </div>
+        <div v-if="requireZeroAreaConfirm" id="zeroAreaWarn" class="modal-warn error" role="note">
+          <strong>Area luka tercatat 0,0% (0 piksel)</strong>
+          <span>
+            Pastikan foto sudah fokus dan tidak terpotong sebelum menyimpan hasil ini ke riwayat.
+          </span>
+          <label class="zero-check" for="confirmZeroAreaCheck">
+            <input
+              id="confirmZeroAreaCheck"
+              ref="confirmZeroCheckRef"
+              v-model="zeroAreaConfirmed"
+              type="checkbox"
+              :disabled="isConfirming"
+            />
+            <span>
+              Saya sudah memeriksa foto dan yakin tidak ada area luka yang terlihat (0,0%).
+            </span>
+          </label>
+        </div>
         <p v-if="saveError" id="saveErr" class="err" role="alert">{{ saveError }}</p>
         <div class="btns">
           <button class="btn btn-secondary" type="button" :disabled="isConfirming" @click="emit('close')">
@@ -66,7 +107,7 @@ watch(
             ref="saveConfirmRef"
             class="btn btn-primary"
             type="button"
-            :disabled="isConfirming"
+            :disabled="isConfirming || (requireZeroAreaConfirm && !zeroAreaConfirmed)"
             @click="emit('confirmSave')"
           >
             {{ isConfirming ? 'Menyimpan...' : 'Konfirmasi dan Simpan' }}
@@ -123,18 +164,27 @@ watch(
 </template>
 
 <style scoped>
-.modal-back { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); display: grid; place-items: center; padding: 16px; z-index: 50; }
-.modal { background: #fff; border-radius: 10px; max-width: 480px; width: 100%; padding: 24px 24px 20px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25); }
+.modal-back { position: fixed; inset: 0; background: rgba(35, 33, 30, 0.4); display: grid; place-items: center; padding: 16px; z-index: 50; }
+.modal { background: #fdfbf7; border: 1px solid var(--border); border-radius: 20px; max-width: 480px; width: 100%; padding: 24px 24px 20px; box-shadow: 0 24px 56px -14px rgba(35, 33, 30, 0.2); }
 .modal h2 { margin: 0 0 8px; font-size: 18px; color: var(--navy); }
 .modal p { margin: 0; font-size: 14px; color: var(--text-2); line-height: 1.6; }
+.modal-warn { margin-top: 14px; padding: 12px 14px; border-radius: 14px; font-size: 13.5px; line-height: 1.5; }
+.modal-warn strong { display: block; font-size: 13.5px; margin-bottom: 4px; }
+.modal-warn.amber { background: var(--amber-bg, #fbf2e3); color: #8a4a12; }
+.modal-warn.error { background: var(--error-bg, #fbefed); color: #9e2e2b; }
+.zero-check { display: flex; align-items: flex-start; gap: 10px; margin-top: 10px; min-height: 44px; padding-top: 6px; font-weight: 600; color: var(--navy); cursor: pointer; }
+.zero-check input { width: 18px; height: 18px; margin-top: 2px; flex: none; accent-color: var(--teal); cursor: pointer; }
 .modal .btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap; }
 .err { margin-top: 10px; font-size: 14px; color: var(--error); font-weight: 500; }
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; font: inherit; font-size: 14px; font-weight: 600; border-radius: 6px; border: 1px solid transparent; cursor: pointer; transition: background-color 150ms, border-color 150ms, transform 100ms cubic-bezier(0.2, 0, 0, 1); }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 20px; font: inherit; font-size: 14px; font-weight: 600; border-radius: 999px; border: 1px solid transparent; cursor: pointer; transition: background-color 150ms, border-color 150ms, color 150ms, transform 100ms cubic-bezier(0.2, 0, 0, 1); }
 .btn:active:not(:disabled) { transform: scale(0.98); }
-.btn:disabled { background: #e2e8f0; color: #475569; border-color: #cbd5e1; cursor: not-allowed; }
-.btn-primary { background: var(--navy); color: #fff; }
-.btn-secondary { background: var(--surface); color: var(--navy); border-color: var(--border-strong); }
+.btn:disabled { background: #ebe4d8; color: #4e4942; border-color: #cec3b2; cursor: not-allowed; }
+.btn-primary { background: var(--teal); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--teal-hover, #244c44); }
+.btn-secondary { background: #ffffff; color: var(--navy); border-color: var(--border-strong); }
+.btn-secondary:hover:not(:disabled) { border-color: var(--teal); color: var(--teal); background: #ffffff; }
 .btn-danger { background: var(--error); color: #fff; }
+.btn-danger:hover:not(:disabled) { background: #9e2e2b; }
 .modal-fade-enter-active { transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1); }
 .modal-fade-leave-active { transition: opacity 140ms cubic-bezier(0.4, 0, 1, 1); }
 .modal-fade-enter-from,

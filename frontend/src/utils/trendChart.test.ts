@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { VisitRecord } from '../types/patient.ts'
-import { computeTrendChartModel } from './trendChart.ts'
+import { computeTrendChartModel, formatPlainChange } from './trendChart.ts'
 
 function makeVisit(overrides: Partial<VisitRecord> & { id: number; visit_date: string }): VisitRecord {
   return {
@@ -271,4 +271,39 @@ test('grafik disembunyikan (canPlot = false) bila kunjungan kedua memiliki PAC n
 
   const model = computeTrendChartModel(visits, 340, true)
   assert.equal(model.canPlot, false)
+})
+
+test('formatPlainChange dan deskripsi grafik menghormati ambang Stabil ±5%', () => {
+  assert.equal(formatPlainChange(0, 1, 'baseline'), 'Kunjungan pertama')
+  assert.equal(
+    formatPlainChange(2.5, 2, 'Tren Stabil (Perubahan Minimal)'),
+    'Relatif sama (+3%)',
+  )
+  assert.equal(formatPlainChange(-4.0, 2, null), 'Relatif sama (−4%)')
+  assert.equal(
+    formatPlainChange(2.5, 2, 'Tren Menurun (Area Luka Mengecil)'),
+    'Mengecil 3%',
+  )
+  assert.equal(
+    formatPlainChange(-20.0, 2, 'Tren Meningkat (Area Luka Membesar)'),
+    'Membesar 20%',
+  )
+
+  const stableVisits = [
+    makeVisit({ id: 1, visit_index: 1, visit_date: '2026-10-01', area_pct: 10.0 }),
+    makeVisit({
+      id: 2,
+      visit_index: 2,
+      visit_date: '2026-10-15',
+      area_pct: 9.75,
+      delta_area: -0.25,
+      pac: 2.5,
+      pac_rel: 2.5,
+      pac_basis: 'relative',
+      trend_status: 'Tren Stabil (Perubahan Minimal)',
+    }),
+  ]
+  const model = computeTrendChartModel(stableVisits, 720)
+  assert.match(model.description, /Relatif sama \(\+3%\)/)
+  assert.doesNotMatch(model.description, /Mengecil 3%/)
 })

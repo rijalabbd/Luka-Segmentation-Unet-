@@ -48,8 +48,38 @@ Contoh keluaran JSON yang valid per status tren:
 )
 
 
+PROMPT_V2_NARATIF = (
+    PROMPT_V1
+    + """
+
+Klarifikasi Wajib Validator (patuhi seluruh butir berikut):
+7. Whitelist Angka & Token Indeks: Di luar angka masukan (`A0`, `A_t`, `delta_A`, `PAC`), hanya `T₁` dan `A₀` (atau `T1`/`A0`) yang diizinkan sebagai indeks. JANGAN menulis angka lain seperti `T2`, `T3`, "kunjungan ke-2", atau jumlah hari/minggu/kali.
+8. Satuan Terlarang Lengkap: Pada mode `%` (bila masukan tidak memuat `"satuan": "cm²"`), dilarang menyebut `cm`, `cm²`, `mm`, `mm²`, `meter`, `inci`, atau `inch` di kedua teks. Pada mode `cm²`, `A0`, `A_t`, dan `delta_A` memakai `cm²` dan istilah `"poin persentase"` dilarang.
+9. Tanda PAC Klinisi tanpa Spasi: Pada `clinician_notes`, nilai `PAC` positif wajib ditulis menempel langsung dengan tanda `+` TANPA spasi (contoh: `+25,00%`), dan `PAC` negatif dengan tanda `-` TANPA spasi (contoh: `-40,00%`). Pada `patient_narrative`, tulis nilai mutlak PAC tanpa tanda `-`.
+10. Kata Kunci Arah Tren & Larangan Kata Berlawanan:
+   - Untuk Tren Menurun: wajib memuat minimal satu dari (`menurun`, `mengecil`, `penurunan`, `lebih kecil`, `berkurang`) dan DILARANG memuat kata berlawanan (`meningkat`, `membesar`, `perluasan`, `lebih besar`, `bertambah`) di kalimat mana pun.
+   - Untuk Tren Meningkat: wajib memuat minimal satu dari (`meningkat`, `membesar`, `perluasan`, `lebih besar`, `bertambah`), DILARANG memuat kata berlawanan (`menurun`, `mengecil`, `penurunan`, `lebih kecil`, `berkurang`), dan `patient_narrative` wajib memuat ajakan eksplisit dengan kata `konsultasi`/`berkonsultasi`, `periksakan`, atau `hubungi` bersama `perawat`/`dokter`/`tenaga medis`.
+   - Untuk Tren Stabil: wajib memuat kata `stabil`, `tidak berubah`, atau `tidak terdeteksi perubahan`.
+11. Disclaimer Lengkap di Kedua Narasi: Baik `clinician_notes` maupun `patient_narrative` masing-masing wajib memuat kata `estimasi` dan `foto`, disertai tindak lanjut klinis (`pemeriksaan`, `perawat`, `dokter`, atau `bukan diagnosis medis`).
+12. Gaya Bahasa Mengalir, Hangat, dan Informatif (3-4 kalimat, tidak terlalu pendek/kaku):
+   - `clinician_notes`: tulis 3-4 kalimat yang jelas dan rapi (sekitar 55-80 kata): paparkan angka perbandingan `A0`, `A_t`, `delta_A`, dan `PAC` bertanda; tambahkan catatan observasional netral (gunakan frasa seperti "terukur jelas", hindari kata "signifikan") bahwa hasil perbandingan foto turut dipengaruhi konsistensi sudut serta jarak pemotretan; akhiri dengan disclaimer lengkap.
+   - `patient_narrative`: tulis 3-4 kalimat yang ramah, empatik, dan mudah dipahami orang awam (sekitar 60-90 kata): awali dengan sapaan hangat, jelaskan arti perubahan ukuran luka secara sederhana dengan angka mutlak `PAC` dan luas saat ini; tambahkan pengingat perawatan umum yang aman tanpa diagnosis/resep (menjaga kebersihan area luka dan meneruskan jadwal kontrol rutin, atau ajakan segera berkonsultasi pada tren meningkat); akhiri dengan disclaimer hangat.
+   - Variasikan pilihan kalimat secara alami sesuai konteks tren dan JANGAN menyalin contoh secara kata per kata.
+
+Contoh referensi gaya (3-4 kalimat) per status tren:
+- Masukan {"A0": 8.0, "A_t": 6.0, "delta_A": -2.0, "PAC": 25.0, "trend_status": "Tren Menurun (Area Luka Mengecil)"} ->
+  {"clinician_notes": "Evaluasi longitudinal (T₁ → Tₜ) menunjukkan area luka terukur menurun dari 8,00% menjadi 6,00% dengan selisih ΔA: -2,00 poin persentase dan nilai PAC: +25,00%. Temuan ini mengindikasikan adanya penyusutan permukaan luka dibandingkan pengukuran awal, namun tetap perlu ditinjau bersama konsistensi sudut serta jarak pemotretan foto. Seluruh angka merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis, sehingga tetap memerlukan pemeriksaan klinis langsung oleh tenaga medis.", "patient_narrative": "Halo, berdasarkan perbandingan foto luka Anda, ukuran area luka saat ini terdeteksi lebih kecil dibandingkan pemeriksaan awal dengan pengurangan sekitar 25,00%, sehingga luasnya kini berada di angka 6,00% dari area foto. Tetap jaga kebersihan area luka dan lanjutkan jadwal perawatan serta kontrol rutin sesuai arahan perawat atau dokter Anda. Perlu diingat bahwa hasil ini merupakan estimasi visual sistem berdasarkan foto dan bukan diagnosis medis, sehingga pemeriksaan langsung oleh tenaga medis tetap diperlukan."}
+- Masukan {"A0": 8.0, "A_t": 7.76, "delta_A": -0.24, "PAC": 3.0, "trend_status": "Tren Stabil (Perubahan Minimal)"} ->
+  {"clinician_notes": "Evaluasi longitudinal (T₁ → Tₜ) menunjukkan luas area luka relatif stabil dari 8,00% menjadi 7,76% dengan selisih ΔA: -0,24 poin persentase dan nilai PAC: +3,00%. Perubahan yang teramati masih berada dalam rentang minimal sehingga belum menunjukkan pergeseran ukuran permukaan luka yang menonjol, dengan tetap memperhatikan konsistensi jarak dan sudut foto. Seluruh angka merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis, sehingga tetap memerlukan pemeriksaan klinis langsung oleh tenaga medis.", "patient_narrative": "Halo, hasil perbandingan foto menunjukkan bahwa ukuran area luka Anda saat ini terpantau relatif stabil dan tidak berubah banyak dibandingkan pemeriksaan awal, yaitu sekitar 7,76% dari area foto dengan perubahan sekitar 3,00%. Tetap rawat serta jaga kebersihan area luka secara teratur dan ikuti jadwal kontrol rutin bersama perawat atau dokter untuk memantau kondisinya. Perlu diingat bahwa hasil ini merupakan estimasi visual sistem berdasarkan foto dan bukan diagnosis medis, sehingga pemeriksaan langsung tetap diperlukan."}
+- Masukan {"A0": 6.4, "A_t": 8.96, "delta_A": 2.56, "PAC": -40.0, "trend_status": "Tren Meningkat (Area Luka Membesar)"} ->
+  {"clinician_notes": "Evaluasi longitudinal (T₁ → Tₜ) menunjukkan area luka terukur membesar dari 6,40% menjadi 8,96% dengan selisih ΔA: +2,56 poin persentase dan nilai PAC: -40,00%. Temuan ini memperlihatkan adanya perluasan permukaan luka dibandingkan pengukuran awal yang patut dikonfirmasi melalui pemeriksaan fisik sekaligus pengecekan kesamaan sudut dan jarak pemotretan foto. Seluruh angka merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis, sehingga memerlukan evaluasi langsung oleh perawat atau dokter.", "patient_narrative": "Halo, berdasarkan perbandingan foto luka Anda, ukuran area luka saat ini terdeteksi lebih besar dibandingkan pemeriksaan awal sekitar 40,00%, dengan luas tercatat sekitar 8,96% dari area foto. Sebaiknya segera periksakan dan konsultasikan kondisi luka ini kepada perawat atau dokter agar bisa dilihat secara langsung, sembari tetap menjaga kebersihan area luka di sekitar rumah. Perlu diingat bahwa hasil ini merupakan estimasi visual sistem berdasarkan foto dan bukan diagnosis medis."}"""
+)
+
+
 def get_system_prompt(version: str | None = None) -> str:
     chosen = (version if version is not None else settings.gemini_prompt_version).strip().lower()
+    if chosen == "v2_naratif":
+        return PROMPT_V2_NARATIF
     if chosen == "v2":
         return PROMPT_V2
     return PROMPT_V1
@@ -536,6 +566,105 @@ def _extract_json_from_gemini_response(raw_response: dict[str, object]) -> dict[
     }
 
 
+async def request_inferway_api(
+    user_payload: dict[str, float | str],
+    *,
+    api_key: str,
+    base_url: str,
+    model: str,
+    timeout_seconds: float,
+    temperature: float | None = None,
+    max_output_tokens: int | None = None,
+    reasoning_effort: str | None = None,
+) -> dict[str, object]:
+    """
+    Memanggil endpoint OpenAI-compatible (/chat/completions) secara asinkron
+    dengan header Authorization Bearer tanpa pernah mencatat API key ke log.
+    """
+    url = f"{base_url.rstrip('/')}/chat/completions"
+    effective_temperature = (
+        settings.gemini_temperature if temperature is None else temperature
+    )
+    effective_max_tokens = (
+        settings.inferway_max_output_tokens
+        if max_output_tokens is None
+        else max_output_tokens
+    )
+    effective_reasoning = (
+        settings.inferway_reasoning_effort
+        if reasoning_effort is None
+        else reasoning_effort.strip().lower()
+    )
+
+    request_body: dict[str, object] = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": get_system_prompt()},
+            {"role": "user", "content": json.dumps(user_payload, ensure_ascii=False)},
+        ],
+        "temperature": effective_temperature,
+        "max_tokens": effective_max_tokens,
+        "response_format": {"type": "json_object"},
+    }
+    if effective_reasoning:
+        request_body["reasoning_effort"] = effective_reasoning
+
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {api_key}",
+    }
+    async with httpx.AsyncClient(timeout=timeout_seconds) as client:
+        response = await client.post(url, json=request_body, headers=headers)
+        response.raise_for_status()
+        return response.json()
+
+
+def _extract_json_from_openai_response(raw_response: dict[str, object]) -> dict[str, str]:
+    choices = raw_response.get("choices")
+    if not isinstance(choices, list) or not choices:
+        raise ValueError("Respons OpenAI-compatible tidak memiliki choices.")
+    first = choices[0]
+    if not isinstance(first, dict):
+        raise ValueError("Format choice tidak valid.")
+    message = first.get("message")
+    if not isinstance(message, dict):
+        raise ValueError("Format message tidak valid.")
+    text_val = message.get("content")
+    if not isinstance(text_val, str) or not text_val.strip():
+        raise ValueError("Teks keluaran kosong.")
+
+    cleaned = re.sub(r"<think>.*?</think>", "", text_val.strip(), flags=re.DOTALL).strip()
+    fence = re.search(r"```(?:json)?\s*(\{.*\})\s*```", cleaned, flags=re.DOTALL)
+    candidate = fence.group(1) if fence else cleaned
+    parsed: object
+    try:
+        parsed = json.loads(candidate)
+    except json.JSONDecodeError:
+        start = candidate.find("{")
+        end = candidate.rfind("}")
+        if start == -1 or end <= start:
+            raise
+        parsed = json.loads(candidate[start : end + 1])
+
+    if not isinstance(parsed, dict):
+        raise ValueError("Keluaran bukan objek JSON.")
+    return {
+        "clinician_notes": str(parsed.get("clinician_notes", "")),
+        "patient_narrative": str(parsed.get("patient_narrative", "")),
+    }
+
+
+def _resolve_llm_provider_chain() -> list[tuple[str, str]]:
+    primary = settings.llm_primary_provider.strip().lower()
+    ordered = (
+        ("inferway", settings.inferway_api_key.strip()),
+        ("gemini", settings.gemini_api_key.strip()),
+    )
+    if primary != "inferway":
+        ordered = (ordered[1], ordered[0])
+    return [(name, key) for name, key in ordered if key]
+
+
 async def generate_longitudinal_narrative(
     a0: float,
     at: float,
@@ -546,19 +675,20 @@ async def generate_longitudinal_narrative(
     unit: Literal["%", "cm²"] = "%",
 ) -> tuple[str, str, str]:
     """
-    Menghasilkan narasi ganda untuk kunjungan lanjutan (t >= 2):
-    - Jika A0 <= 0 atau PAC None: langsung gunakan fallback tanpa memanggil Gemini.
-    - Jika GEMINI_API_KEY kosong: gunakan fallback.
-    - Panggil Gemini (timeout 10 detik), validasi JSON dan aturan Tabel 3.4 / PRD v3 G8.
-    - Jika gagal/timeout/JSON rusak/ditolak validator: gunakan templat Tabel 3.5 (template_fallback).
+    Menghasilkan narasi ganda untuk kunjungan lanjutan (t >= 2) dengan rantai fallback:
+    - Jika A0 <= 0 atau PAC None: langsung gunakan fallback tanpa memanggil LLM.
+    - Jika tidak ada API key penyedia LLM yang terisi: gunakan fallback.
+    - Jalankan penyedia sesuai LLM_PRIMARY_PROVIDER (inferway <-> gemini); bila penyedia
+      pertama gagal/timeout/JSON rusak/ditolak validator, otomatis lanjut ke penyedia cadangan.
+    - Jika seluruh penyedia gagal: gunakan templat Tabel 3.5 (template_fallback).
     """
     if pac is None or badge == "tidak_dapat_dihitung" or a0 <= 0.0:
         return generate_fallback_narrative(
             a0=a0, at=at, delta_a=delta_a, pac=pac, badge=badge, unit=unit
         )
 
-    api_key = settings.gemini_api_key.strip()
-    if not api_key:
+    provider_chain = _resolve_llm_provider_chain()
+    if not provider_chain:
         logger.warning("Narrative fallback reason=no_api_key")
         return generate_fallback_narrative(
             a0=a0, at=at, delta_a=delta_a, pac=pac, badge=badge, unit=unit
@@ -573,61 +703,77 @@ async def generate_longitudinal_narrative(
         unit=unit,
     )
 
-    try:
-        raw_resp = await request_gemini_api(
-            user_payload=user_payload,
-            api_key=api_key,
-            model=settings.gemini_model,
-            timeout_seconds=settings.gemini_timeout_seconds,
-            temperature=settings.gemini_temperature,
-            max_output_tokens=settings.gemini_max_output_tokens,
-        )
-    except (httpx.TimeoutException, TimeoutError):
-        logger.warning("Narrative fallback reason=timeout")
-        return generate_fallback_narrative(
-            a0=a0, at=at, delta_a=delta_a, pac=pac, badge=badge, unit=unit
-        )
-    except httpx.HTTPStatusError as exc:
-        logger.warning("Narrative fallback reason=http_error:%s", exc.response.status_code)
-        return generate_fallback_narrative(
-            a0=a0, at=at, delta_a=delta_a, pac=pac, badge=badge, unit=unit
-        )
-    except Exception:
-        logger.warning("Narrative fallback reason=http_error:network")
-        return generate_fallback_narrative(
-            a0=a0, at=at, delta_a=delta_a, pac=pac, badge=badge, unit=unit
-        )
+    for idx, (provider, api_key) in enumerate(provider_chain):
+        is_last = idx == len(provider_chain) - 1
+        model_name = settings.inferway_model if provider == "inferway" else settings.gemini_model
+        prefix = "Narrative fallback" if is_last else f"Narrative provider_retry provider={provider}"
 
-    try:
-        parsed = _extract_json_from_gemini_response(raw_resp)
-    except (ValueError, json.JSONDecodeError, KeyError, TypeError):
-        logger.warning("Narrative fallback reason=invalid_json")
-        return generate_fallback_narrative(
-            a0=a0, at=at, delta_a=delta_a, pac=pac, badge=badge, unit=unit
-        )
+        try:
+            if provider == "inferway":
+                raw_resp = await request_inferway_api(
+                    user_payload=user_payload,
+                    api_key=api_key,
+                    base_url=settings.inferway_base_url,
+                    model=model_name,
+                    timeout_seconds=settings.inferway_timeout_seconds,
+                    temperature=settings.gemini_temperature,
+                    max_output_tokens=settings.inferway_max_output_tokens,
+                    reasoning_effort=settings.inferway_reasoning_effort,
+                )
+            else:
+                raw_resp = await request_gemini_api(
+                    user_payload=user_payload,
+                    api_key=api_key,
+                    model=model_name,
+                    timeout_seconds=settings.gemini_timeout_seconds,
+                    temperature=settings.gemini_temperature,
+                    max_output_tokens=settings.gemini_max_output_tokens,
+                )
+        except (httpx.TimeoutException, TimeoutError):
+            logger.warning("%s reason=timeout", prefix)
+            continue
+        except httpx.HTTPStatusError as exc:
+            logger.warning("%s reason=http_error:%s", prefix, exc.response.status_code)
+            continue
+        except Exception:
+            logger.warning("%s reason=http_error:network", prefix)
+            continue
 
-    is_valid, reason = validate_narrative_output(
-        clinician_notes=parsed["clinician_notes"],
-        patient_narrative=parsed["patient_narrative"],
-        a0=a0,
-        at=at,
-        delta_a=delta_a,
-        pac=pac,
-        badge=badge,
-        unit=unit,
+        try:
+            if provider == "inferway":
+                parsed = _extract_json_from_openai_response(raw_resp)
+            else:
+                parsed = _extract_json_from_gemini_response(raw_resp)
+        except (ValueError, json.JSONDecodeError, KeyError, TypeError):
+            logger.warning("%s reason=invalid_json", prefix)
+            continue
+
+        is_valid, reason = validate_narrative_output(
+            clinician_notes=parsed["clinician_notes"],
+            patient_narrative=parsed["patient_narrative"],
+            a0=a0,
+            at=at,
+            delta_a=delta_a,
+            pac=pac,
+            badge=badge,
+            unit=unit,
+        )
+        if not is_valid:
+            logger.warning(
+                "%s reason=validator_rejected:%s raw_clinician_notes=%r raw_patient_narrative=%r",
+                prefix,
+                reason,
+                _sanitize_narrative_for_log(parsed["clinician_notes"]),
+                _sanitize_narrative_for_log(parsed["patient_narrative"]),
+            )
+            continue
+
+        logger.info("Narrative generated provider=%s model=%s", provider, model_name)
+        return parsed["clinician_notes"].strip(), parsed["patient_narrative"].strip(), "llm"
+
+    return generate_fallback_narrative(
+        a0=a0, at=at, delta_a=delta_a, pac=pac, badge=badge, unit=unit
     )
-    if not is_valid:
-        logger.warning(
-            "Narrative fallback reason=validator_rejected:%s raw_clinician_notes=%r raw_patient_narrative=%r",
-            reason,
-            _sanitize_narrative_for_log(parsed["clinician_notes"]),
-            _sanitize_narrative_for_log(parsed["patient_narrative"]),
-        )
-        return generate_fallback_narrative(
-            a0=a0, at=at, delta_a=delta_a, pac=pac, badge=badge, unit=unit
-        )
-
-    return parsed["clinician_notes"].strip(), parsed["patient_narrative"].strip(), "llm"
 
 
 def get_narrative_service() -> NarrativeServiceFn:

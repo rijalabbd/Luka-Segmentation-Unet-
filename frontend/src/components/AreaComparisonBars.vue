@@ -56,7 +56,7 @@ const bars = computed(() =>
 }
 .bar-track {
   height: 12px;
-  background: #e2e8f0;
+  background: #ece5da;
   border-radius: 999px;
   overflow: hidden;
   min-width: 0;
@@ -66,7 +66,7 @@ const bars = computed(() =>
   border-radius: 999px;
 }
 .bar-fill.awal {
-  background: #64748b;
+  background: #6e685f;
 }
 .bar-fill.sekarang.down {
   background: var(--green);

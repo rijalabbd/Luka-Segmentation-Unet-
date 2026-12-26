@@ -33,6 +33,7 @@ from app.services.segmentation import (
     load_segmentation_model,
     resolve_checkpoint_path,
 )
+from app.services.unet_model import count_model_parameters
 from app.services.storage import generate_stub_binary_mask_png, resolve_storage_path
 
 
@@ -444,7 +445,11 @@ async def test_19_real_model_inference_and_manual_mask_verification(
     model = get_loaded_model() or load_segmentation_model()
     assert model is not None
     assert not model.training
-    assert model.count_parameters()["total_parameters"] == EXPECTED_RESNET34_UNET_PARAMS
+    total_params = count_model_parameters(model)["total_parameters"]
+    if settings.model_arch == "resnext50_unet":
+        assert 31_500_000 <= total_params <= 32_500_000
+    else:
+        assert total_params == EXPECTED_RESNET34_UNET_PARAMS
 
     # Gunakan citra uji P10T_1.jpg jika tersedia, atau dummy PNG jika tidak
     candidates = [
@@ -492,9 +497,13 @@ async def test_19_real_model_inference_and_manual_mask_verification(
     assert data["area_pct"] == manual_area_pct
 
     if sample_path is not None:
-        # P10T_1 pada best_resnet34_unet_split_v2_seed2024.pth: 8129 piksel (Linux CPU) / 8124 (CUDA) -> 12.40%
-        assert abs(manual_n_wound_px - 8129) <= 10
-        assert manual_area_pct == 12.4
+        if settings.model_arch == "resnext50_unet":
+            # P10T_1 pada best_resnext50_unet_seed123.pth (512x512 + ImageNet + TTA -> 256x256): ~8314 px
+            assert abs(manual_n_wound_px - 8314) <= 80
+        else:
+            # P10T_1 pada best_resnet34_unet_split_v2_seed2024.pth: 8129 piksel (Linux CPU) / 8124 (CUDA) -> 12.40%
+            assert abs(manual_n_wound_px - 8129) <= 10
+            assert manual_area_pct == 12.4
 
 
 async def test_20_distance_confirmed_required(

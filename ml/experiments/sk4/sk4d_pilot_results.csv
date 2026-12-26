@@ -1,0 +1,8 @@
+model,patient,pair,status_tren,jawaban_mentah,lolos_validator,alasan_tolak,kategori_gagal,latensi_ms,token_masuk,token_keluar
+claude-sonnet-5.5,Patient_10,P10T_1->P10T_2,meningkat,,False,http_403,jaringan,80.03,,
+wz/deepseek-v4-flash,Patient_10,P10T_1->P10T_2,meningkat,,False,empty content,JSON rusak,7212.24,4018,800
+wz/deepseek-v4-flash,Patient_10,P10T_1->P10T_5,menurun,,False,empty content,JSON rusak,6961.09,4017,800
+wz/deepseek-v4-flash,Patient_22,P22T_1->P22T_2,meningkat,,False,empty content,JSON rusak,8974.18,4018,800
+wz/qwen3.8-flash,Patient_10,P10T_1->P10T_2,meningkat,,False,empty content,JSON rusak,8310.39,3873,800
+wz/qwen3.8-flash,Patient_10,P10T_1->P10T_5,menurun,,False,empty content,JSON rusak,8260.85,3872,800
+wz/qwen3.8-flash,Patient_22,P22T_1->P22T_2,meningkat,,False,empty content,JSON rusak,9029.67,3869,800

@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import '@fontsource/poppins/400.css';
+import '@fontsource/poppins/500.css';
+import '@fontsource/poppins/600.css';
+import '@fontsource/poppins/700.css';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import {
-  checkServerHealth,
   createDraftVisit,
   deleteVisit,
   fetchDemoSamplePhoto,
@@ -10,10 +13,12 @@ import {
   fetchPatientVisits,
   resolveStorageUrl,
 } from '@/api/patients';
+import { setClinicalContext } from '@/composables/useClinicalContext';
 import GhostOverlay from '@/components/GhostOverlay.vue';
 import PhotoDropzone from '@/components/PhotoDropzone.vue';
 import PhotoGuideCard from '@/components/PhotoGuideCard.vue';
 import ReferencePanel from '@/components/ReferencePanel.vue';
+import WarmAmbientBg from '@/components/WarmAmbientBg.vue';
 import type { PatientSummary, VisitRecord } from '@/types/patient';
 import {
   STAGE1_OPACITY_STORAGE_KEY,
@@ -70,7 +75,6 @@ const route = useRoute();
 const router = useRouter();
 const patientId = computed(() => String(route.params.patientId || ''));
 
-const serverOnline = ref<boolean | null>(null);
 const isDemoModeEnv = computed(
   () => String(import.meta.env.VITE_DEMO_MODE || '').toLowerCase() === 'true',
 );
@@ -81,8 +85,8 @@ const patient = ref<PatientSummary | null>(null);
 const finalVisits = ref<VisitRecord[]>([]);
 const pendingDraft = ref<VisitRecord | null>(null);
 
-const todayIso = getTodayIso();
-const visitDate = ref(todayIso);
+const todayIso = ref(getTodayIso());
+const visitDate = ref(todayIso.value);
 const isEditingDate = ref(false);
 
 const activeRefTab = ref<'baseline' | 'latest'>('baseline');
@@ -147,16 +151,16 @@ const latestShortDate = computed(() =>
 
 const latestFinalDate = computed(() => latestVisit.value?.visit_date?.slice(0, 10) || '');
 const minDate = computed(() => latestFinalDate.value || '2020-01-01');
-const maxDate = todayIso;
+const maxDate = computed(() => todayIso.value);
 
 const visitDateDisplay = computed(() => {
   const formatted = formatDateShort(visitDate.value);
-  return visitDate.value === todayIso ? `Hari ini, ${formatted}` : formatted;
+  return visitDate.value === todayIso.value ? `Hari ini, ${formatted}` : formatted;
 });
 
 const dateError = computed(() => {
   if (!visitDate.value) return 'Tanggal kunjungan wajib diisi.';
-  if (visitDate.value > maxDate) return 'Tanggal kunjungan tidak boleh melebihi hari ini.';
+  if (visitDate.value > maxDate.value) return 'Tanggal kunjungan tidak boleh melebihi hari ini.';
   if (latestFinalDate.value && visitDate.value < latestFinalDate.value) {
     return 'Tanggal kunjungan tidak boleh lebih awal dari kunjungan sebelumnya.';
   }
@@ -181,12 +185,6 @@ const confirmLabel = computed(() => {
     return 'Jarak dan sudut foto sudah sama dengan foto terakhir.';
   }
   return 'Jarak dan sudut foto sudah sama dengan foto awal.';
-});
-
-const serverLabel = computed(() => {
-  if (serverOnline.value === true) return 'Server terhubung';
-  if (serverOnline.value === false) return 'Server tidak terhubung';
-  return 'Memeriksa server...';
 });
 
 function revokePreviewUrl() {
@@ -282,28 +280,29 @@ async function handleRunDetection() {
 }
 
 async function loadPageData() {
+  document.title = 'Unggah Foto Luka · WoundAI';
+  todayIso.value = getTodayIso();
   isLoading.value = true;
   pageError.value = '';
   clearPhoto();
   activeRefTab.value = 'baseline';
   showRefContour.value = false;
   isEditingDate.value = false;
-  visitDate.value = getTodayIso();
+  visitDate.value = todayIso.value;
 
   try {
-    try {
-      await checkServerHealth();
-      serverOnline.value = true;
-    } catch {
-      serverOnline.value = false;
-    }
-
     const [patientData, allVisits] = await Promise.all([
       fetchPatient(patientId.value),
       fetchPatientVisits(patientId.value, 'all'),
     ]);
 
     patient.value = patientData;
+    document.title = `Foto Luka ${patientData.id} · WoundAI`;
+    setClinicalContext({
+      patientId: patientData.id,
+      patientName: patientData.nama,
+      location: patientData.lokasi,
+    });
     const sortedFinals = allVisits
       .filter((v) => v.status === 'final')
       .sort((a, b) => (a.visit_index ?? a.id) - (b.visit_index ?? b.id));
@@ -339,46 +338,22 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="h3-page">
+    <WarmAmbientBg variant="workspace" />
     <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
-
-    <header class="topbar">
-      <div class="topbar-in">
-        <RouterLink class="brand" :to="{ name: 'beranda' }">
-          <span class="brand-mark" aria-hidden="true">+</span>
-          <span>
-            <span class="brand-name">WoundAI</span>
-            <span class="brand-sub">Pemantauan Ulkus Kusta</span>
-          </span>
-        </RouterLink>
-
-        <div class="topright">
-          <nav class="topnav" aria-label="Navigasi utama">
-            <RouterLink :to="{ name: 'beranda' }">Beranda</RouterLink>
-            <RouterLink :to="{ name: 'pilih-pasien' }" aria-current="page">Pemeriksaan</RouterLink>
-          </nav>
-
-          <span
-            class="server-pill"
-            :class="{ online: serverOnline === true, offline: serverOnline === false }"
-            role="status"
-          >
-            <span class="dot" aria-hidden="true"></span>
-            <span class="server-text">{{ serverLabel }}</span>
-          </span>
-        </div>
-      </div>
-    </header>
 
     <main id="main-content" class="main-container">
       <RouterLink id="back-link" class="back" :to="{ name: 'pilih-pasien' }">
         ← Ganti pasien
       </RouterLink>
 
-      <div class="title-row">
-        <h1>Foto Luka</h1>
-        <Transition name="h3-badge-pop" appear>
-          <span v-if="!isLoading && patient" id="badge" class="badge">{{ visitBadgeText }}</span>
-        </Transition>
+      <div class="page-head">
+        <span class="k-accent-bar" aria-hidden="true"></span>
+        <div class="title-row">
+          <h1>Foto Luka</h1>
+          <Transition name="h3-badge-pop" appear>
+            <span v-if="!isLoading && patient" id="badge" class="badge">{{ visitBadgeText }}</span>
+          </Transition>
+        </div>
       </div>
 
       <div v-if="isLoading" class="card loading-card">
@@ -395,6 +370,7 @@ onBeforeUnmount(() => {
 
       <div v-else-if="patient" class="h3-workspace">
           <section class="patient" aria-label="Identitas pasien" style="--stagger: 0">
+            <span class="p-accent-bar" aria-hidden="true"></span>
             <div class="p-line">
               <span class="p-rm">{{ patient.id }}</span>
               <span class="p-name">{{ patient.nama || 'Tanpa nama' }}</span>
@@ -406,10 +382,11 @@ onBeforeUnmount(() => {
             </div>
             <RouterLink
               id="link-patient-history"
-              class="btn btn-secondary btn-sm"
+              class="btn btn-secondary btn-sm p-history-pill"
               :to="{ name: 'riwayat-pasien', params: { patientId: patient.id } }"
             >
-              Riwayat
+              <span>Riwayat</span>
+              <span class="p-arrow" aria-hidden="true">→</span>
             </RouterLink>
           </section>
 
@@ -426,6 +403,9 @@ onBeforeUnmount(() => {
               <p>
                 Foto sudah dianalisis tapi belum dikonfirmasi. Lanjutkan untuk meninjau hasilnya, atau
                 buang untuk mulai dari foto baru.
+              </p>
+              <p v-if="submitError" id="draft-discard-error" class="error" role="alert">
+                {{ submitError }}
               </p>
             </div>
             <div class="draft-banner-actions">

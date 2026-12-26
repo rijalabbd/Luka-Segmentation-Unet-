@@ -1,0 +1,265 @@
+urutan,patient,pair,status_tren,sintetis,a0_pct,at_pct,delta_a_pp,pac_pct,candidates_total,candidates_valid,selected_idx,selected_style,selected_prob,rejected_reasons_all,jawaban_mentah,clinician_notes_akhir,patient_narrative_akhir,lolos_v3,alasan_tolak_v3,narrative_source,kategori_gagal,error_angka_tanda_satuan,latensi_ms,token_masuk,token_keluar
+1,Patient_10,P10T_1->P10T_5,menurun,False,12.4,10.95,-1.45,11.69,3,2,0,Formal klinis ringkas,0.45,c1:kata_temporal:patient_narrative:hari,"{
+  ""candidates"": [
+    {
+      ""style"": ""Formal klinis ringkas"",
+      ""probability"": 0.45,
+      ""clinician_notes"": ""Luas awal luka tercatat [[LUAS_AWAL]]. Luas terkini [[LUAS_TERKINI]] dengan selisih [[SELISIH_POIN_PERSEN]] dan [[PAC_BERTANDA]]. Catatan: angka adalah estimasi dari foto, bukan diagnosis medis; pemeriksaan oleh perawat atau dokter tetap diperlukan."",
+      ""patient_narrative"": ""Ibu/Bapak, ukuran luka saat ini [[LUAS_TERKINI]] dan terjadi penurunan sebesar [[PERSEN_PERUBAHAN]]. Ini adalah estimasi dari foto, bukan diagnosis medis. Tetap periksakan ke perawat atau dokter untuk memastikan kondisi luka.""
+    },
+    {
+      ""style"": ""Naratif hangat dengan pembuka pertanyaan"",
+      ""probability"": 0.35,
+      ""clinician_notes"": ""Sebelumnya luas luka [[LUAS_AWAL]]. Kini [[LUAS_TERKINI]] pada klausa terpisah, dengan selisih poin persentase [[SELISIH_POIN_PERSEN]] dan status [[PAC_BERTANDA]]. Semua nilai adalah estimasi dari foto, bukan diagnosis medis; konfirmasi oleh tenaga medis diperlukan."",
+      ""patient_narrative"": ""Bagaimana perasaan Anda hari ini? Ukuran luka sekarang [[LUAS_TERKINI]], lebih kecil dibanding sebelumnya dengan perubahan [[PERSEN_PERUBAHAN]]. Angka ini hanya estimasi dari foto, bukan diagnosis medis. Jangan ragu menghubungi perawat atau dokter untuk pemeriksaan lebih lanjut.""
+    },
+    {
+      ""style"": ""Non-tipikal puitis singkat"",
+      ""probability"": 0.20,
+      ""clinician_notes"": ""Luas awal [[LUAS_AWAL]] dan luas terkini [[LUAS_TERKINI]] menunjukkan selisih [[SELISIH_POIN_PERSEN]] dengan [[PAC_BERTANDA]]. Estimasi dari foto, bukan diagnosis medis; pemeriksaan oleh perawat atau dokter tetap wajib."",
+      ""patient_narrative"": ""Luka Anda kini [[LUAS_TERKINI]], mengecil dengan perubahan [[PERSEN_PERUBAHAN]]. Ini estimasi dari foto, bukan diagnosis medis. Silakan periksakan ke perawat atau dokter untuk memastikan.""
+    }
+  ]
+}","Luas awal luka tercatat 12,40%. Luas terkini 10,95% dengan selisih -1,45 poin persentase dan +11,69%. Catatan: angka adalah estimasi dari foto, bukan diagnosis medis; pemeriksaan oleh perawat atau dokter tetap diperlukan.","Ibu/Bapak, ukuran luka saat ini 10,95% dan terjadi penurunan sebesar 11,69%. Ini adalah estimasi dari foto, bukan diagnosis medis. Tetap periksakan ke perawat atau dokter untuk memastikan kondisi luka.",True,,llm_vs_critic,,0,4120.37,3235,557
+2,Patient_10,P10T_1->P10T_2,meningkat,False,12.4,27.89,15.49,-124.92,3,1,2,Non-Tipikal Peringatan Dini,0.20,c0:kata_kunci_meningkat_hilang; c1:kata_kunci_meningkat_hilang,"{
+  ""candidates"": [
+    {
+      ""style"": ""Formal Klinis Ringkas"",
+      ""probability"": 0.45,
+      ""clinician_notes"": ""Catatan klinis: Luas awal luka tercatat [[LUAS_AWAL]]. Luas terkini [[LUAS_TERKINI]] dengan selisih poin persentase [[SELISIH_POIN_PERSEN]]. Perubahan area ditandai [[PAC_BERTANDA]]. Estimasi dari foto, bukan diagnosis medis; perlu pemeriksaan oleh perawat atau dokter."",
+      ""patient_narrative"": ""Ibu/Bapak, ukuran luka saat ini [[LUAS_TERKINI]] dan terjadi perubahan persentase [[PERSEN_PERUBAHAN]]. Ini hanya estimasi dari foto, bukan diagnosis medis. Mohon periksakan ke perawat atau dokter untuk evaluasi lebih lanjut.""
+    },
+    {
+      ""style"": ""Naratif Empatik"",
+      ""probability"": 0.35,
+      ""clinician_notes"": ""Luas awal luka sebelumnya [[LUAS_AWAL]]. Terkini, [[LUAS_TERKINI]] dengan selisih poin persentase [[SELISIH_POIN_PERSEN]]. Area bertanda [[PAC_BERTANDA]]. Angka ini adalah estimasi dari foto, bukan diagnosis medis; konfirmasi melalui pemeriksaan perawat atau dokter."",
+      ""patient_narrative"": ""Bapak/Ibu, dari foto terlihat ukuran luka saat ini [[LUAS_TERKINI]] dengan perubahan persentase [[PERSEN_PERUBAHAN]]. Perlu diketahui, ini hanya estimasi dari foto dan bukan diagnosis medis. Sebaiknya hubungi perawat atau dokter untuk pemeriksaan langsung.""
+    },
+    {
+      ""style"": ""Non-Tipikal Peringatan Dini"",
+      ""probability"": 0.20,
+      ""clinician_notes"": ""Perhatian: luas awal luka [[LUAS_AWAL]]. Luas terkini [[LUAS_TERKINI]]; selisih poin persentase [[SELISIH_POIN_PERSEN]]. Perluasan area ditandai [[PAC_BERTANDA]]. Semua nilai adalah estimasi dari foto, bukan diagnosis medis, dan memerlukan pemeriksaan oleh tenaga medis."",
+      ""patient_narrative"": ""Ibu/Bapak, ukuran luka saat ini [[LUAS_TERKINI]] dan ada perubahan persentase [[PERSEN_PERUBAHAN]]. Ini hanya estimasi dari foto, bukan diagnosis medis. Segera hubungi perawat atau dokter untuk memeriksakan luka.""
+    }
+  ]
+}","Perhatian: luas awal luka 12,40%. Luas terkini 27,89%; selisih poin persentase +15,49 poin persentase. Perluasan area ditandai -124,92%. Semua nilai adalah estimasi dari foto, bukan diagnosis medis, dan memerlukan pemeriksaan oleh tenaga medis.","Ibu/Bapak, ukuran luka saat ini 27,89% dan ada perubahan persentase 124,92%. Ini hanya estimasi dari foto, bukan diagnosis medis. Segera hubungi perawat atau dokter untuk memeriksakan luka.",True,,llm_vs_critic,,0,4112.32,3247,588
+3,Synth_S1,SYN_STAB_1,stabil,True,10.0,9.8,-0.2,2.0,3,3,2,Non-tipikal: pembuka 'Ringkasan pemantauan' dengan kalimat pasif,0.20,,"{
+  ""candidates"": [
+    {
+      ""style"": ""Formal ringkas dengan pembuka 'Catatan klinis'"",
+      ""probability"": 0.45,
+      ""clinician_notes"": ""Catatan klinis: luas awal [[LUAS_AWAL]]; luas terkini [[LUAS_TERKINI]]; selisih poin persen [[SELISIH_POIN_PERSEN]]; [[PAC_BERTANDA]]. Estimasi dari foto, bukan diagnosis medis; perlu pemeriksaan oleh perawat, dokter, atau tenaga medis."",
+      ""patient_narrative"": ""Ibu/Bapak, ukuran luka saat ini [[LUAS_TERKINI]] dan tidak terdeteksi perubahan. Ini hanya estimasi dari foto, bukan diagnosis medis. Pemeriksaan oleh perawat, dokter, atau tenaga medis tetap diperlukan.""
+    },
+    {
+      ""style"": ""Ringkas langsung tanpa kata pengantar"",
+      ""probability"": 0.35,
+      ""clinician_notes"": ""Luas awal [[LUAS_AWAL]]; terkini [[LUAS_TERKINI]]; selisih poin persen [[SELISIH_POIN_PERSEN]]; [[PAC_BERTANDA]]. Estimasi dari foto, bukan diagnosis medis; konfirmasi dengan pemeriksaan perawat, dokter, atau tenaga medis."",
+      ""patient_narrative"": ""Ukuran luka saat ini [[LUAS_TERKINI]] dan stabil. Angka ini estimasi dari foto, bukan diagnosis medis. Mohon periksa ke perawat, dokter, atau tenaga medis untuk memastikan.""
+    },
+    {
+      ""style"": ""Non-tipikal: pembuka 'Ringkasan pemantauan' dengan kalimat pasif"",
+      ""probability"": 0.20,
+      ""clinician_notes"": ""Ringkasan pemantauan: pada pengukuran awal [[LUAS_AWAL]]; terkini [[LUAS_TERKINI]]; selisih poin persen [[SELISIH_POIN_PERSEN]]; [[PAC_BERTANDA]]. Diperoleh secara estimasi dari foto, bukan diagnosis medis; pemeriksaan oleh perawat, dokter, atau tenaga medis dianjurkan."",
+      ""patient_narrative"": ""Dari foto, ukuran luka saat ini [[LUAS_TERKINI]] dan tidak terdeteksi perubahan. Hasil ini adalah estimasi, bukan diagnosis medis. Silakan hubungi perawat, dokter, atau tenaga medis untuk pemeriksaan.""
+    }
+  ]
+}","Ringkasan pemantauan: pada pengukuran awal 10,00%; terkini 9,80%; selisih poin persen -0,20 poin persentase; +2,00%. Diperoleh secara estimasi dari foto, bukan diagnosis medis; pemeriksaan oleh perawat, dokter, atau tenaga medis dianjurkan.","Dari foto, ukuran luka saat ini 9,80% dan tidak terdeteksi perubahan. Hasil ini adalah estimasi, bukan diagnosis medis. Silakan hubungi perawat, dokter, atau tenaga medis untuk pemeriksaan.",True,,llm_vs_critic,,0,3873.85,3243,568
+4,Patient_15,P15T_1->P15T_2,menurun,False,9.31,3.74,-5.57,59.83,3,3,2,Non-tipikal: puitis dan suportif,0.20,,"{
+  ""candidates"": [
+    {
+      ""style"": ""Formal klinis ringkas"",
+      ""probability"": 0.45,
+      ""clinician_notes"": ""Luas awal luka tercatat [[LUAS_AWAL]]. Luas terkini [[LUAS_TERKINI]], dengan [[SELISIH_POIN_PERSEN]] dan [[PAC_BERTANDA]]. Catatan: estimasi dari foto, bukan diagnosis medis; perlu pemeriksaan oleh perawat atau dokter."",
+      ""patient_narrative"": ""Ibu/Bapak, ukuran luka saat ini [[LUAS_TERKINI]], dan terjadi penurunan sebesar [[PERSEN_PERUBAHAN]] dari sebelumnya. Ini adalah estimasi dari foto, bukan diagnosis medis. Tetap periksakan ke perawat atau dokter untuk memastikan kondisi luka.""
+    },
+    {
+      ""style"": ""Hangat dan berempati"",
+      ""probability"": 0.35,
+      ""clinician_notes"": ""Dokumentasi menunjukkan luas awal [[LUAS_AWAL]]. Pada pemeriksaan terkini, [[LUAS_TERKINI]] dengan [[SELISIH_POIN_PERSEN]] dan [[PAC_BERTANDA]]. Angka ini adalah estimasi dari foto, bukan diagnosis medis; konfirmasi melalui pemeriksaan oleh tenaga medis."",
+      ""patient_narrative"": ""Bapak/Ibu, kabar baiknya ukuran luka sekarang [[LUAS_TERKINI]], mengecil [[PERSEN_PERUBAHAN]] dibandingkan catatan sebelumnya. Namun, ini hanya estimasi dari foto, bukan diagnosis medis. Mari tetap hubungi perawat atau dokter untuk pemeriksaan langsung.""
+    },
+    {
+      ""style"": ""Non-tipikal: puitis dan suportif"",
+      ""probability"": 0.20,
+      ""clinician_notes"": ""Luas awal [[LUAS_AWAL]] menjadi pembanding. Luas terkini [[LUAS_TERKINI]], dengan [[SELISIH_POIN_PERSEN]] dan [[PAC_BERTANDA]]. Semua nilai adalah estimasi dari foto, bukan diagnosis medis; validasi oleh perawat atau dokter."",
+      ""patient_narrative"": ""Ukuran luka yang terlihat saat ini [[LUAS_TERKINI]], dengan penurunan [[PERSEN_PERUBAHAN]] dari gambaran sebelumnya. Ini adalah estimasi dari foto, bukan diagnosis medis. Tetap jaga semangat dan periksakan ke tenaga medis untuk kepastian.""
+    }
+  ]
+}","Luas awal 9,31% menjadi pembanding. Luas terkini 3,74%, dengan -5,57 poin persentase dan +59,83%. Semua nilai adalah estimasi dari foto, bukan diagnosis medis; validasi oleh perawat atau dokter.","Ukuran luka yang terlihat saat ini 3,74%, dengan penurunan 59,83% dari gambaran sebelumnya. Ini adalah estimasi dari foto, bukan diagnosis medis. Tetap jaga semangat dan periksakan ke tenaga medis untuk kepastian.",True,,llm_vs_critic,,0,4147.46,3267,562
+5,Patient_10,P10T_1->P10T_3,meningkat,False,12.4,21.77,9.37,-75.56,3,0,,,,c0:kata_kunci_meningkat_hilang; c1:kata_kunci_meningkat_hilang; c2:kata_kunci_meningkat_hilang,"{
+  ""candidates"": [
+    {
+      ""style"": ""Formal klinis ringkas"",
+      ""probability"": 0.45,
+      ""clinician_notes"": ""Catatan pemantauan menunjukkan luas awal [[LUAS_AWAL]] dan luas terkini [[LUAS_TERKINI]] dengan [[SELISIH_POIN_PERSEN]] serta [[PAC_BERTANDA]]. Perlu evaluasi lebih lanjut oleh tenaga medis. Hasil ini merupakan estimasi dari foto dan bukan diagnosis medis."",
+      ""patient_narrative"": ""Ibu/Bapak, ukuran luka saat ini [[LUAS_TERKINI]] dan terjadi [[PERSEN_PERUBAHAN]]. Perlu diperiksakan ke perawat atau dokter. Ini hanya estimasi dari foto, bukan diagnosis medis.""
+    },
+    {
+      ""style"": ""Narasi pasien hangat dengan pembuka berbeda"",
+      ""probability"": 0.35,
+      ""clinician_notes"": ""Luas luka sebelumnya [[LUAS_AWAL]] dibandingkan dengan luas terkini [[LUAS_TERKINI]] menunjukkan [[SELISIH_POIN_PERSEN]] dan [[PAC_BERTANDA]]. Diperlukan asesmen klinis oleh dokter atau perawat. Angka ini adalah estimasi dari foto, bukan diagnosis medis."",
+      ""patient_narrative"": ""Luka Ibu/Bapak sekarang [[LUAS_TERKINI]], ada [[PERSEN_PERUBAHAN]]. Sebaiknya hubungi perawat atau dokter untuk pemeriksaan. Ini hanya estimasi dari foto, bukan diagnosis medis.""
+    },
+    {
+      ""style"": ""Non-tipikal, puitis sederhana"",
+      ""probability"": 0.20,
+      ""clinician_notes"": ""Dari catatan awal, [[LUAS_AWAL]] menjadi [[LUAS_TERKINI]] pada pengukuran terkini, dengan [[SELISIH_POIN_PERSEN]] dan [[PAC_BERTANDA]]. Mohon konfirmasi tenaga medis. Estimasi foto, bukan diagnosis medis."",
+      ""patient_narrative"": ""Ukuran luka saat ini [[LUAS_TERKINI]], dengan [[PERSEN_PERUBAHAN]]. Ajak konsultasi ke tenaga medis. Ini estimasi dari foto, bukan diagnosis medis.""
+    }
+  ]
+}","Evaluasi Longitudinal (T₁ → Tₜ): Area luka terukur meningkat dari 12,40% menjadi 21,77% (PAC: -75,56%, ΔA: +9,37 poin persentase). Hasil pengukuran menunjukkan perluasan luas permukaan luka. Pemeriksaan klinis langsung diperlukan untuk menentukan tindakan selanjutnya karena hasil merupakan estimasi berdasarkan foto.","Berdasarkan hasil pengukuran sistem, area luka pada pemeriksaan ini terdeteksi lebih besar dibandingkan pemeriksaan sebelumnya (bertambah sekitar 75,56%). Segera konsultasikan hasil ini kepada perawat atau dokter untuk pemeriksaan lebih lanjut. Hasil ini merupakan estimasi berdasarkan foto, bukan diagnosis medis.",False,c0:kata_kunci_meningkat_hilang; c1:kata_kunci_meningkat_hilang; c2:kata_kunci_meningkat_hilang,template_fallback,validator,-,8517.92,3278,514
+6,Patient_16,P16T_1->P16T_2,menurun,False,19.84,17.98,-1.86,9.37,3,3,2,Non-tipikal puitis singkat,0.20,,"{
+  ""candidates"": [
+    {
+      ""style"": ""Formal klinis ringkas"",
+      ""probability"": 0.45,
+      ""clinician_notes"": ""Luas awal luka tercatat [[LUAS_AWAL]]. Luas terkini [[LUAS_TERKINI]]. Selisih poin persen [[SELISIH_POIN_PERSEN]] dengan arah perbaikan [[PAC_BERTANDA]]. Catatan: estimasi dari foto, bukan diagnosis medis; pemeriksaan oleh perawat/dokter/tenaga medis tetap diperlukan."",
+      ""patient_narrative"": ""Ibu/Bapak, ukuran luka saat ini [[LUAS_TERKINI]], dengan perubahan [[PERSEN_PERUBAHAN]] yang menunjukkan penurunan. Ini adalah estimasi dari foto, bukan diagnosis medis. Tetap periksakan ke perawat, dokter, atau tenaga medis untuk evaluasi langsung.""
+    },
+    {
+      ""style"": ""Naratif hangat berurutan"",
+      ""probability"": 0.35,
+      ""clinician_notes"": ""Dibandingkan luas awal [[LUAS_AWAL]], luas terkini [[LUAS_TERKINI]] menunjukkan kecenderungan mengecil. Selisih poin persen [[SELISIH_POIN_PERSEN]] dan arah [[PAC_BERTANDA]]. Semua nilai merupakan estimasi dari foto, bukan diagnosis medis; konfirmasi oleh perawat/dokter/tenaga medis."",
+      ""patient_narrative"": ""Ukuran luka Bapak/Ibu sekarang [[LUAS_TERKINI]], dan ada penurunan sebesar [[PERSEN_PERUBAHAN]]. Angka ini hanya estimasi dari foto, bukan diagnosis medis. Silakan hubungi perawat, dokter, atau tenaga medis untuk pemeriksaan lebih lanjut.""
+    },
+    {
+      ""style"": ""Non-tipikal puitis singkat"",
+      ""probability"": 0.20,
+      ""clinician_notes"": ""Luas luka sebelumnya [[LUAS_AWAL]]; luas terkini [[LUAS_TERKINI]]; selisih poin persen [[SELISIH_POIN_PERSEN]]; arah [[PAC_BERTANDA]]. Estimasi dari foto, bukan diagnosis medis; pemeriksaan oleh perawat/dokter/tenaga medis."",
+      ""patient_narrative"": ""Luka tampak lebih kecil, dengan ukuran terkini [[LUAS_TERKINI]] dan perubahan [[PERSEN_PERUBAHAN]]. Ini hanya estimasi dari foto, bukan diagnosis medis. Mohon tetap periksakan ke perawat, dokter, atau tenaga medis.""
+    }
+  ]
+}","Luas luka sebelumnya 19,84%; luas terkini 17,98%; selisih poin persen -1,86 poin persentase; arah +9,37%. Estimasi dari foto, bukan diagnosis medis; pemeriksaan oleh perawat/dokter/tenaga medis.","Luka tampak lebih kecil, dengan ukuran terkini 17,98% dan perubahan 9,37%. Ini hanya estimasi dari foto, bukan diagnosis medis. Mohon tetap periksakan ke perawat, dokter, atau tenaga medis.",True,,llm_vs_critic,,0,4664.65,3277,595
+7,Patient_16,P16T_1->P16T_4,meningkat,False,19.84,28.09,8.25,-41.58,3,0,,,,c0:kata_kunci_meningkat_hilang; c1:kata_kunci_meningkat_hilang; c2:kata_kunci_meningkat_hilang,"{
+  ""candidates"": [
+    {
+      ""style"": ""Formal klinis ringkas"",
+      ""probability"": 0.45,
+      ""clinician_notes"": ""Luas awal luka tercatat [[LUAS_AWAL]]; luas terkini [[LUAS_TERKINI]]. Perubahan luas menunjukkan [[SELISIH_POIN_PERSEN]] dan [[PAC_BERTANDA]]. Estimasi dari foto, bukan diagnosis medis; perlu pemeriksaan oleh perawat atau dokter."",
+      ""patient_narrative"": ""Ibu/Bapak, ukuran luka saat ini [[LUAS_TERKINI]] dan ada perubahan [[PERSEN_PERUBAHAN]]. Ini hanya estimasi dari foto, bukan diagnosis medis. Mohon periksakan ke perawat atau dokter untuk memastikan.""
+    },
+    {
+      ""style"": ""Empatik naratif"",
+      ""probability"": 0.35,
+      ""clinician_notes"": ""Dibandingkan luas awal [[LUAS_AWAL]], luas terkini [[LUAS_TERKINI]] menunjukkan [[SELISIH_POIN_PERSEN]] dengan [[PAC_BERTANDA]]. Estimasi dari foto, bukan diagnosis medis; konfirmasi melalui pemeriksaan oleh tenaga medis."",
+      ""patient_narrative"": ""Bapak/Ibu, dari foto terlihat ukuran luka sekarang [[LUAS_TERKINI]], dengan perubahan [[PERSEN_PERUBAHAN]]. Angka ini hanya estimasi, bukan diagnosis medis. Sebaiknya hubungi perawat atau dokter untuk pemeriksaan langsung.""
+    },
+    {
+      ""style"": ""Non-tipikal puitis"",
+      ""probability"": 0.20,
+      ""clinician_notes"": ""Luas awal [[LUAS_AWAL]] dibanding luas terkini [[LUAS_TERKINI]] memperlihatkan [[SELISIH_POIN_PERSEN]] dan [[PAC_BERTANDA]]. Semua estimasi dari foto, bukan diagnosis medis; wajib pemeriksaan oleh perawat atau dokter."",
+      ""patient_narrative"": ""Ukuran luka kini [[LUAS_TERKINI]], dengan perubahan [[PERSEN_PERUBAHAN]]. Ini estimasi dari foto, bukan diagnosis medis. Mari konsultasikan ke perawat atau dokter untuk penilaian lebih lanjut.""
+    }
+  ]
+}","Evaluasi Longitudinal (T₁ → Tₜ): Area luka terukur meningkat dari 19,84% menjadi 28,09% (PAC: -41,58%, ΔA: +8,25 poin persentase). Hasil pengukuran menunjukkan perluasan luas permukaan luka. Pemeriksaan klinis langsung diperlukan untuk menentukan tindakan selanjutnya karena hasil merupakan estimasi berdasarkan foto.","Berdasarkan hasil pengukuran sistem, area luka pada pemeriksaan ini terdeteksi lebih besar dibandingkan pemeriksaan sebelumnya (bertambah sekitar 41,58%). Segera konsultasikan hasil ini kepada perawat atau dokter untuk pemeriksaan lebih lanjut. Hasil ini merupakan estimasi berdasarkan foto, bukan diagnosis medis.",False,c0:kata_kunci_meningkat_hilang; c1:kata_kunci_meningkat_hilang; c2:kata_kunci_meningkat_hilang,template_fallback,validator,-,3808.79,3276,510
+8,Synth_S4,SYN_STAB_4,stabil,True,18.4,19.1,0.7,-3.8,3,3,1,Empatik naratif,0.35,,"{
+  ""candidates"": [
+    {
+      ""style"": ""Formal klinis ringkas"",
+      ""probability"": 0.45,
+      ""clinician_notes"": ""Luas awal [[LUAS_AWAL]]; luas terkini [[LUAS_TERKINI]] pada klausa terpisah. Selisih poin persentase [[SELISIH_POIN_PERSEN]] dengan status [[PAC_BERTANDA]]. Estimasi dari foto, bukan diagnosis medis; perlu pemeriksaan oleh perawat atau dokter."",
+      ""patient_narrative"": ""Ukuran luka saat ini [[LUAS_TERKINI]] dan tidak terdeteksi perubahan berarti. Ini hanya estimasi dari foto, bukan diagnosis medis. Tetap periksakan ke perawat atau dokter untuk memastikan kondisi luka.""
+    },
+    {
+      ""style"": ""Empatik naratif"",
+      ""probability"": 0.35,
+      ""clinician_notes"": ""Dibandingkan luas awal [[LUAS_AWAL]], luas terkini [[LUAS_TERKINI]] menunjukkan selisih poin persentase [[SELISIH_POIN_PERSEN]] dengan status [[PAC_BERTANDA]]. Angka ini adalah estimasi dari foto, bukan diagnosis medis, dan memerlukan pemeriksaan oleh tenaga medis."",
+      ""patient_narrative"": ""Ukuran luka saat ini [[LUAS_TERKINI]] dan tampak stabil. Angka ini hanya estimasi dari foto, bukan diagnosis medis. Silakan hubungi perawat atau dokter untuk pemeriksaan lebih lanjut.""
+    },
+    {
+      ""style"": ""Ringkas langsung"",
+      ""probability"": 0.20,
+      ""clinician_notes"": ""Luas awal [[LUAS_AWAL]] dibanding luas terkini [[LUAS_TERKINI]]; selisih poin persentase [[SELISIH_POIN_PERSEN]] dan [[PAC_BERTANDA]]. Estimasi dari foto, bukan diagnosis medis; konfirmasi oleh perawat atau dokter."",
+      ""patient_narrative"": ""Ukuran luka saat ini [[LUAS_TERKINI]] dan tidak berubah. Ini estimasi dari foto, bukan diagnosis medis. Periksakan ke perawat atau dokter untuk penilaian langsung.""
+    }
+  ]
+}","Dibandingkan luas awal 18,40%, luas terkini 19,10% menunjukkan selisih poin persentase +0,70 poin persentase dengan status -3,80%. Angka ini adalah estimasi dari foto, bukan diagnosis medis, dan memerlukan pemeriksaan oleh tenaga medis.","Ukuran luka saat ini 19,10% dan tampak stabil. Angka ini hanya estimasi dari foto, bukan diagnosis medis. Silakan hubungi perawat atau dokter untuk pemeriksaan lebih lanjut.",True,,llm_vs_critic,,0,3557.16,3261,503
+9,Patient_17,P17T_1->P17T_2,menurun,False,10.47,6.31,-4.16,39.73,3,3,1,Empatik naratif,0.35,,"{
+  ""candidates"": [
+    {
+      ""style"": ""Formal klinis ringkas"",
+      ""probability"": 0.45,
+      ""clinician_notes"": ""Luas awal [[LUAS_AWAL]]; luas terkini [[LUAS_TERKINI]]; selisih poin persen [[SELISIH_POIN_PERSEN]]; [[PAC_BERTANDA]]. Estimasi dari foto, bukan diagnosis medis; perlu pemeriksaan oleh perawat, dokter, atau tenaga medis."",
+      ""patient_narrative"": ""Luas luka terkini [[LUAS_TERKINI]] dengan perubahan [[PERSEN_PERUBAHAN]], menunjukkan penurunan. Ini estimasi dari foto, bukan diagnosis medis; tetap periksakan ke perawat, dokter, atau tenaga medis.""
+    },
+    {
+      ""style"": ""Empatik naratif"",
+      ""probability"": 0.35,
+      ""clinician_notes"": ""Dibandingkan luas awal [[LUAS_AWAL]], luas terkini [[LUAS_TERKINI]] menunjukkan selisih poin persen [[SELISIH_POIN_PERSEN]] dengan [[PAC_BERTANDA]]. Angka ini estimasi dari foto, bukan diagnosis medis; konfirmasi melalui pemeriksaan oleh perawat, dokter, atau tenaga medis."",
+      ""patient_narrative"": ""Kabar baik, luas luka saat ini [[LUAS_TERKINI]] dan mengalami penurunan sebesar [[PERSEN_PERUBAHAN]]. Ini estimasi dari foto, bukan diagnosis medis; tetap hubungi perawat, dokter, atau tenaga medis untuk pemeriksaan.""
+    },
+    {
+      ""style"": ""Non-tipikal puitis"",
+      ""probability"": 0.20,
+      ""clinician_notes"": ""Catatan awal: [[LUAS_AWAL]]. Terkini: [[LUAS_TERKINI]]. Selisih poin persen [[SELISIH_POIN_PERSEN]]; [[PAC_BERTANDA]]. Estimasi dari foto, bukan diagnosis medis; verifikasi oleh perawat, dokter, atau tenaga medis."",
+      ""patient_narrative"": ""Luas luka terkini [[LUAS_TERKINI]] memperlihatkan penurunan [[PERSEN_PERUBAHAN]]. Semua ini estimasi dari foto, bukan diagnosis medis; silakan periksakan ke perawat, dokter, atau tenaga medis.""
+    }
+  ]
+}","Dibandingkan luas awal 10,47%, luas terkini 6,31% menunjukkan selisih poin persen -4,16 poin persentase dengan +39,73%. Angka ini estimasi dari foto, bukan diagnosis medis; konfirmasi melalui pemeriksaan oleh perawat, dokter, atau tenaga medis.","Kabar baik, luas luka saat ini 6,31% dan mengalami penurunan sebesar 39,73%. Ini estimasi dari foto, bukan diagnosis medis; tetap hubungi perawat, dokter, atau tenaga medis untuk pemeriksaan.",True,,llm_vs_critic,,0,3549.59,3274,543
+10,Patient_22,P22T_1->P22T_2,meningkat,False,1.59,2.11,0.52,-32.7,3,0,,,,c0:kata_kunci_meningkat_hilang; c1:kata_kunci_meningkat_hilang; c2:kata_kunci_meningkat_hilang,"{
+  ""candidates"": [
+    {
+      ""style"": ""Formal klinis ringkas"",
+      ""probability"": 0.45,
+      ""clinician_notes"": ""Catatan pemantauan: luas awal [[LUAS_AWAL]], terkini [[LUAS_TERKINI]]; selisih poin persen [[SELISIH_POIN_PERSEN]]; [[PAC_BERTANDA]]. Estimasi dari foto, bukan diagnosis medis; perlu pemeriksaan oleh perawat/dokter/tenaga medis."",
+      ""patient_narrative"": ""Ibu/Bapak, hasil pantauan foto menunjukkan luas luka saat ini [[LUAS_TERKINI]] dengan perubahan [[PERSEN_PERUBAHAN]]. Ini estimasi dari foto, bukan diagnosis medis. Mohon konsultasikan ke perawat, dokter, atau tenaga medis untuk pemeriksaan langsung.""
+    },
+    {
+      ""style"": ""Naratif pasien hangat dengan pembuka empatik"",
+      ""probability"": 0.35,
+      ""clinician_notes"": ""Luas awal [[LUAS_AWAL]] dibandingkan luas terkini [[LUAS_TERKINI]]; [[SELISIH_POIN_PERSEN]]; [[PAC_BERTANDA]]. Angka berasal dari estimasi foto, bukan diagnosis medis; konfirmasi lewat pemeriksaan perawat/dokter/tenaga medis."",
+      ""patient_narrative"": ""Kami memahami kekhawatiran Anda. Dari foto, luas luka saat ini [[LUAS_TERKINI]] dan ada perubahan [[PERSEN_PERUBAHAN]]. Angka ini estimasi dari foto, bukan diagnosis medis. Sebaiknya hubungi perawat, dokter, atau tenaga medis untuk pemeriksaan.""
+    },
+    {
+      ""style"": ""Non-tipikal: puitis singkat"",
+      ""probability"": 0.20,
+      ""clinician_notes"": ""Perbandingan luas awal [[LUAS_AWAL]] dengan luas terkini [[LUAS_TERKINI]]; [[SELISIH_POIN_PERSEN]]; [[PAC_BERTANDA]]. Semua estimasi foto, bukan diagnosis medis; validasi oleh perawat/dokter/tenaga medis."",
+      ""patient_narrative"": ""Luas luka saat ini [[LUAS_TERKINI]] dengan perubahan [[PERSEN_PERUBAHAN]]. Ini estimasi dari foto, bukan diagnosis medis. Silakan periksakan ke perawat, dokter, atau tenaga medis.""
+    }
+  ]
+}","Evaluasi Longitudinal (T₁ → Tₜ): Area luka terukur meningkat dari 1,59% menjadi 2,11% (PAC: -32,70%, ΔA: +0,52 poin persentase). Hasil pengukuran menunjukkan perluasan luas permukaan luka. Pemeriksaan klinis langsung diperlukan untuk menentukan tindakan selanjutnya karena hasil merupakan estimasi berdasarkan foto.","Berdasarkan hasil pengukuran sistem, area luka pada pemeriksaan ini terdeteksi lebih besar dibandingkan pemeriksaan sebelumnya (bertambah sekitar 32,70%). Segera konsultasikan hasil ini kepada perawat atau dokter untuk pemeriksaan lebih lanjut. Hasil ini merupakan estimasi berdasarkan foto, bukan diagnosis medis.",False,c0:kata_kunci_meningkat_hilang; c1:kata_kunci_meningkat_hilang; c2:kata_kunci_meningkat_hilang,template_fallback,validator,-,4373.97,3274,562
+11,Patient_23,P23T_1->P23T_4,menurun,False,22.77,3.23,-19.54,85.81,3,3,0,Formal klinis ringkas,0.45,,"{
+  ""candidates"": [
+    {
+      ""style"": ""Formal klinis ringkas"",
+      ""probability"": 0.45,
+      ""clinician_notes"": ""Pemantauan ulkus kusta menunjukkan luas awal [[LUAS_AWAL]] dan luas terkini [[LUAS_TERKINI]] dengan selisih poin persen [[SELISIH_POIN_PERSEN]]; [[PAC_BERTANDA]]. Catatan: estimasi dari foto, bukan diagnosis medis; perlu pemeriksaan oleh perawat atau dokter."",
+      ""patient_narrative"": ""Ibu/Bapak, hasil pemantauan foto menunjukkan luas luka saat ini [[LUAS_TERKINI]], dengan perubahan [[PERSEN_PERUBAHAN]] yang mengarah pada penurunan. Ini adalah estimasi dari foto, bukan diagnosis medis. Tetap lakukan pemeriksaan oleh perawat atau dokter untuk memastikan kondisi luka.""
+    },
+    {
+      ""style"": ""Ringkas padat"",
+      ""probability"": 0.35,
+      ""clinician_notes"": ""Luas awal [[LUAS_AWAL]] dibandingkan luas terkini [[LUAS_TERKINI]]; selisih poin persen [[SELISIH_POIN_PERSEN]]; [[PAC_BERTANDA]]. Estimasi foto, bukan diagnosis medis; konfirmasi oleh tenaga medis."",
+      ""patient_narrative"": ""Bapak/Ibu, dari foto terlihat luas luka sekarang [[LUAS_TERKINI]], dan ada penurunan sebesar [[PERSEN_PERUBAHAN]]. Angka ini hanya estimasi dari foto, bukan diagnosis medis. Silakan periksakan ke perawat atau dokter untuk penilaian lebih lanjut.""
+    },
+    {
+      ""style"": ""Naratif hangat"",
+      ""probability"": 0.20,
+      ""clinician_notes"": ""Pada pemantauan ini, luas luka sebelumnya [[LUAS_AWAL]] dan luas terkini [[LUAS_TERKINI]] menunjukkan selisih poin persen [[SELISIH_POIN_PERSEN]]; [[PAC_BERTANDA]]. Semua adalah estimasi dari foto, bukan diagnosis medis; pemeriksaan oleh perawat atau dokter tetap diperlukan."",
+      ""patient_narrative"": ""Ibu/Bapak, kabar dari foto menunjukkan luas luka saat ini [[LUAS_TERKINI]], dengan perubahan [[PERSEN_PERUBAHAN]] yang menandakan penurunan. Ini hanya estimasi dari foto, bukan diagnosis medis. Kami sarankan untuk menghubungi perawat atau dokter guna pemeriksaan langsung.""
+    }
+  ]
+}","Pemantauan ulkus kusta menunjukkan luas awal 22,77% dan luas terkini 3,23% dengan selisih poin persen -19,54 poin persentase; +85,81%. Catatan: estimasi dari foto, bukan diagnosis medis; perlu pemeriksaan oleh perawat atau dokter.","Ibu/Bapak, hasil pemantauan foto menunjukkan luas luka saat ini 3,23%, dengan perubahan 85,81% yang mengarah pada penurunan. Ini adalah estimasi dari foto, bukan diagnosis medis. Tetap lakukan pemeriksaan oleh perawat atau dokter untuk memastikan kondisi luka.",True,,llm_vs_critic,,0,6842.51,3273,583
+12,Patient_25,P25T_1->P25T_2,meningkat,False,1.2,7.11,5.91,-492.5,3,0,,,,c0:kata_kunci_meningkat_hilang; c1:kata_kunci_meningkat_hilang; c2:kata_kunci_meningkat_hilang,"{
+  ""candidates"": [
+    {
+      ""style"": ""Formal Klinis"",
+      ""probability"": 0.45,
+      ""clinician_notes"": ""Catatan klinis: Luas awal [[LUAS_AWAL]]; luas terkini [[LUAS_TERKINI]]; selisih poin persen [[SELISIH_POIN_PERSEN]]; [[PAC_BERTANDA]]. Estimasi dari foto, bukan diagnosis medis; perlu pemeriksaan oleh perawat, dokter, atau tenaga medis."",
+      ""patient_narrative"": ""Ibu/Bapak, hasil pemantauan foto menunjukkan luas luka saat ini [[LUAS_TERKINI]] dengan perubahan [[PERSEN_PERUBAHAN]]. Ini adalah estimasi dari foto, bukan diagnosis medis. Mohon periksakan ke perawat, dokter, atau tenaga medis untuk penilaian lebih lanjut.""
+    },
+    {
+      ""style"": ""Ringkas Berfokus"",
+      ""probability"": 0.35,
+      ""clinician_notes"": ""Ringkasan: Sebelumnya luas [[LUAS_AWAL]]. Terkini [[LUAS_TERKINI]]. Selisih poin persen [[SELISIH_POIN_PERSEN]]. [[PAC_BERTANDA]]. Estimasi foto, bukan diagnosis medis; konfirmasi oleh perawat, dokter, atau tenaga medis."",
+      ""patient_narrative"": ""Bapak/Ibu, dari foto terlihat luas luka [[LUAS_TERKINI]] dan ada perubahan [[PERSEN_PERUBAHAN]]. Angka ini hanya estimasi foto, bukan diagnosis medis. Silakan hubungi perawat, dokter, atau tenaga medis untuk pemeriksaan langsung.""
+    },
+    {
+      ""style"": ""Empatik Naratif"",
+      ""probability"": 0.20,
+      ""clinician_notes"": ""Observasi klinis: Luas awal [[LUAS_AWAL]]; luas terkini [[LUAS_TERKINI]]; selisih poin persen [[SELISIH_POIN_PERSEN]]; [[PAC_BERTANDA]]. Semua nilai adalah estimasi dari foto, bukan diagnosis medis; memerlukan pemeriksaan oleh perawat, dokter, atau tenaga medis."",
+      ""patient_narrative"": ""Ibu/Bapak, kami memahami kekhawatiran Anda. Dari foto, luas luka saat ini [[LUAS_TERKINI]] dengan perubahan [[PERSEN_PERUBAHAN]]. Ini hanya estimasi dari foto, bukan diagnosis medis. Kami anjurkan Anda segera berkonsultasi dengan perawat, dokter, atau tenaga medis terdekat.""
+    }
+  ]
+}","Evaluasi Longitudinal (T₁ → Tₜ): Area luka terukur meningkat dari 1,20% menjadi 7,11% (PAC: -492,50%, ΔA: +5,91 poin persentase). Hasil pengukuran menunjukkan perluasan luas permukaan luka. Pemeriksaan klinis langsung diperlukan untuk menentukan tindakan selanjutnya karena hasil merupakan estimasi berdasarkan foto.","Berdasarkan hasil pengukuran sistem, area luka pada pemeriksaan ini terdeteksi lebih besar dibandingkan pemeriksaan sebelumnya (bertambah sekitar 492,50%). Segera konsultasikan hasil ini kepada perawat atau dokter untuk pemeriksaan lebih lanjut. Hasil ini merupakan estimasi berdasarkan foto, bukan diagnosis medis.",False,c0:kata_kunci_meningkat_hilang; c1:kata_kunci_meningkat_hilang; c2:kata_kunci_meningkat_hilang,template_fallback,validator,-,4018.23,3276,591

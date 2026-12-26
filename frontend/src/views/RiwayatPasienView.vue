@@ -1,20 +1,25 @@
 <script setup lang="ts">
+import '@fontsource/poppins/400.css'
+import '@fontsource/poppins/500.css'
+import '@fontsource/poppins/600.css'
+import '@fontsource/poppins/700.css'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   ApiError,
-  checkServerHealth,
   deletePatient,
   deleteVisit,
   fetchPatient,
   fetchPatientVisits,
 } from '@/api/patients'
+import { setClinicalContext } from '@/composables/useClinicalContext'
 import AreaComparisonBars from '@/components/AreaComparisonBars.vue'
 import MeasurementDetailsSection from '@/components/MeasurementDetailsSection.vue'
 import PatientDangerModals from '@/components/PatientDangerModals.vue'
 import TrendBadge from '@/components/TrendBadge.vue'
 import TrendChart from '@/components/TrendChart.vue'
 import VisitHistoryTable from '@/components/VisitHistoryTable.vue'
+import WarmAmbientBg from '@/components/WarmAmbientBg.vue'
 import type { PatientSummary, VisitRecord } from '@/types/patient'
 import { formatDateID } from '@/utils/formatters'
 import { buildH5Verdict, filterH5DisplayWarnings } from '@/utils/h5Summary'
@@ -23,9 +28,6 @@ import { sortVisitsChronologically } from '@/utils/trendChart'
 const route = useRoute()
 const router = useRouter()
 const patientId = computed(() => String(route.params.patientId ?? '').trim())
-
-const serverOnline = ref<boolean | null>(null)
-const healthLabel = ref('Memeriksa server...')
 
 type LoadErrorKind = '' | 'offline' | 'not_found' | 'invalid_id' | 'other'
 
@@ -119,7 +121,7 @@ async function handleConfirmDeleteVisit() {
   } catch (err) {
     deleteVisitError.value =
       err instanceof ApiError && err.status !== 0
-        ? 'Gagal menghapus kunjungan terakhir.'
+        ? err.message || 'Gagal menghapus kunjungan terakhir.'
         : 'Tidak bisa terhubung ke server.'
   } finally {
     isDeletingVisit.value = false
@@ -137,7 +139,7 @@ async function handleConfirmDeletePatient() {
   } catch (err) {
     deletePatientError.value =
       err instanceof ApiError && err.status !== 0
-        ? 'Gagal menghapus data pasien.'
+        ? err.message || 'Gagal menghapus data pasien.'
         : 'Tidak bisa terhubung ke server.'
   } finally {
     isDeletingPatient.value = false
@@ -154,16 +156,6 @@ async function loadPageData() {
   isLoading.value = true
   loadErrorKind.value = ''
 
-  checkServerHealth()
-    .then((h) => {
-      serverOnline.value = h.status === 'ok'
-      healthLabel.value = h.status === 'ok' ? 'Server terhubung' : 'Server tidak terhubung'
-    })
-    .catch(() => {
-      serverOnline.value = false
-      healthLabel.value = 'Server tidak terhubung'
-    })
-
   try {
     const [p, visits] = await Promise.all([
       fetchPatient(patientId.value),
@@ -172,6 +164,11 @@ async function loadPageData() {
     patient.value = p
     finalVisits.value = visits
     document.title = `Riwayat ${p.id} · WoundAI`
+    setClinicalContext({
+      patientId: p.id,
+      patientName: p.nama,
+      location: p.lokasi,
+    })
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {
       loadErrorKind.value = 'not_found'
@@ -189,49 +186,26 @@ async function loadPageData() {
 }
 
 onMounted(() => loadPageData())
-onBeforeUnmount(() => { if (toastTimer) clearTimeout(toastTimer) })
+onBeforeUnmount(() => {
+  if (toastTimer) clearTimeout(toastTimer)
+})
 watch(() => route.params.patientId, () => loadPageData())
 </script>
 
 <template>
   <div class="h5-page">
+    <WarmAmbientBg variant="workspace" />
     <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
-
-    <header class="topbar">
-      <div class="topbar-in">
-        <RouterLink class="brand" to="/" aria-label="WoundAI, ke Beranda">
-          <span class="brand-mark" aria-hidden="true">+</span>
-          <span>
-            <span class="brand-name">WoundAI</span>
-            <span class="brand-sub">Pemantauan Ulkus Kusta</span>
-          </span>
-        </RouterLink>
-
-        <div class="topright">
-          <nav class="topnav" aria-label="Navigasi utama">
-            <RouterLink to="/">Beranda</RouterLink>
-            <RouterLink to="/pemeriksaan" aria-current="page">Pemeriksaan</RouterLink>
-          </nav>
-
-          <span
-            class="server-pill"
-            :class="{ online: serverOnline === true, offline: serverOnline === false }"
-            role="status"
-            aria-live="polite"
-          >
-            <span class="dot" aria-hidden="true"></span>
-            <span class="server-text">{{ healthLabel }}</span>
-          </span>
-        </div>
-      </div>
-    </header>
 
     <main id="main-content" class="main-container">
       <nav class="back-nav" aria-label="Kembali">
         <RouterLink class="back-link" to="/pemeriksaan">← Daftar pasien</RouterLink>
       </nav>
 
-      <h1 class="page-title">Riwayat Pasien</h1>
+      <div class="page-head">
+        <span class="k-accent-bar" aria-hidden="true"></span>
+        <h1 class="page-title">Riwayat Pasien</h1>
+      </div>
 
       <div v-if="loadErrorKind" id="load-error-banner" class="error-banner" role="alert">
         <template v-if="loadErrorKind === 'not_found'">
@@ -282,53 +256,63 @@ watch(() => route.params.patientId, () => loadPageData())
 
       <div v-else-if="patient" class="h5-workspace">
         <section id="overview" class="card summary-card" aria-labelledby="ov-name" style="--stagger: 0">
-          <div class="name-row">
-            <h2 id="ov-name" class="name">{{ patient.nama || 'Pasien Tanpa Inisial' }}</h2>
-            <span class="rm">{{ patient.id }}</span>
+          <span
+            class="summary-accent"
+            :class="`tone-${verdict.badge?.tone || 'neutral'}`"
+            aria-hidden="true"
+          ></span>
+
+          <div class="summary-top-row">
+            <div class="summary-identity">
+              <div class="name-row">
+                <h2 id="ov-name" class="name">{{ patient.nama || 'Pasien Tanpa Inisial' }}</h2>
+                <span class="rm">{{ patient.id }}</span>
+              </div>
+              <p v-if="patientProfileLine" class="profile-line">{{ patientProfileLine }}</p>
+              <p v-if="sortedVisits.length > 0 && latestVisit" class="summary-meta">
+                {{ sortedVisits.length }} kunjungan · terakhir {{ formatDateID(latestVisit.visit_date) }}
+              </p>
+            </div>
+
+            <div class="summary-cta">
+              <RouterLink
+                id="btnNewVisit"
+                class="btn btn-primary"
+                :to="`/pemeriksaan/${encodeURIComponent(patientId)}/unggah`"
+              >
+                Tambah Kunjungan
+              </RouterLink>
+            </div>
           </div>
 
-          <p v-if="patientProfileLine" class="profile-line">{{ patientProfileLine }}</p>
+          <div class="summary-verdict-section">
+            <div class="verdict-block">
+              <TrendBadge
+                v-if="verdict.showBadge && verdict.badge"
+                :tone="verdict.badge.tone"
+                :label="verdict.badge.label"
+              />
+              <p class="verdict-text">{{ verdict.sentence }}</p>
+            </div>
 
-          <div class="verdict-block">
-            <TrendBadge
-              v-if="verdict.showBadge && verdict.badge"
-              :tone="verdict.badge.tone"
-              :label="verdict.badge.label"
-            />
-            <p class="verdict-text">{{ verdict.sentence }}</p>
-          </div>
+            <div v-if="verdict.showBars && verdict.barsParams" class="summary-bars-wrap">
+              <AreaComparisonBars
+                :awal="verdict.barsParams.awal"
+                :sekarang="verdict.barsParams.sekarang"
+                :unit="verdict.barsParams.unit"
+                :trend-class="verdict.trendClass"
+              />
+            </div>
 
-          <div v-if="verdict.showBars && verdict.barsParams" class="summary-bars-wrap">
-            <AreaComparisonBars
-              :awal="verdict.barsParams.awal"
-              :sekarang="verdict.barsParams.sekarang"
-              :unit="verdict.barsParams.unit"
-              :trend-class="verdict.trendClass"
-            />
-          </div>
-
-          <div v-if="latestWarnings.length > 0" class="warnings-list">
-            <p v-for="w in latestWarnings" :key="w.code" class="warning-line">
-              <svg class="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="M12 3 2.5 20h19L12 3Z" />
-                <path d="M12 10v4M12 17h.01" />
-              </svg>
-              <span>{{ w.text }}</span>
-            </p>
-          </div>
-
-          <p v-if="sortedVisits.length > 0 && latestVisit" class="summary-meta">
-            {{ sortedVisits.length }} kunjungan · terakhir {{ formatDateID(latestVisit.visit_date) }}
-          </p>
-
-          <div class="summary-cta">
-            <RouterLink
-              id="btnNewVisit"
-              class="btn btn-primary"
-              :to="`/pemeriksaan/${encodeURIComponent(patientId)}/unggah`"
-            >
-              Tambah Kunjungan
-            </RouterLink>
+            <div v-if="latestWarnings.length > 0" class="warnings-list">
+              <p v-for="w in latestWarnings" :key="w.code" class="warning-line">
+                <svg class="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M12 3 2.5 20h19L12 3Z" />
+                  <path d="M12 10v4M12 17h.01" />
+                </svg>
+                <span>{{ w.text }}</span>
+              </p>
+            </div>
           </div>
         </section>
 

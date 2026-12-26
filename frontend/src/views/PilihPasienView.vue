@@ -1,14 +1,18 @@
 <script setup lang="ts">
+import '@fontsource/poppins/400.css'
+import '@fontsource/poppins/500.css'
+import '@fontsource/poppins/600.css'
+import '@fontsource/poppins/700.css'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import {
   ApiError,
-  checkServerHealth,
   createPatient,
   fetchNextRmCode,
   fetchPatients,
 } from '@/api/patients'
 import { formatPatientTrendBadge } from '@/lib/trenLabels'
+import WarmAmbientBg from '@/components/WarmAmbientBg.vue'
 import type { PatientSummary, PatientTrendBadge } from '@/types/patient'
 
 const router = useRouter()
@@ -28,9 +32,12 @@ const searchQuery = ref('')
 const searchInput = ref<HTMLInputElement | null>(null)
 const isSubmitting = ref(false)
 
-// Server health state sourced from GET /api/v1/health
-const serverOnline = ref<boolean | null>(null)
-const healthLabel = ref('Memeriksa server...')
+const QUICK_LOKASI_CHIPS = [
+  'Telapak kaki kanan',
+  'Telapak kaki kiri',
+  'Punggung kaki kanan',
+  'Tungkai bawah kanan',
+]
 
 // Form state
 const rm = ref('')
@@ -60,30 +67,66 @@ const LOKASI_OPTIONS = [
   'Tungkai bawah kiri',
 ]
 
+type TrendFilter = 'all' | 'meningkat' | 'stabil' | 'menurun'
+
+const activeTrendFilter = ref<TrendFilter>('all')
+
+const TREND_FILTER_OPTIONS: ReadonlyArray<{
+  value: TrendFilter
+  label: string
+  dotClass?: string
+}> = [
+  { value: 'all', label: 'Semua' },
+  { value: 'meningkat', label: 'Membesar', dotClass: 'warn' },
+  { value: 'stabil', label: 'Stabil', dotClass: 'neutral' },
+  { value: 'menurun', label: 'Mengecil', dotClass: 'good' },
+]
+
 function norm(s: string | null | undefined): string {
   if (!s) return ''
   return s.toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim()
 }
 
+function normCode(s: string | null | undefined): string {
+  if (!s) return ''
+  return s.toLowerCase().replace(/[.\-_\s]+/g, '')
+}
+
 const filteredPatients = computed(() => {
   const term = norm(searchQuery.value)
-  if (!term) return patients.value
-  return patients.value.filter((p) =>
-    [p.id, p.nama, p.lokasi].some((val) => norm(val).includes(term)),
-  )
+  const termCode = normCode(searchQuery.value)
+  return patients.value.filter((p) => {
+    if (activeTrendFilter.value !== 'all' && p.status !== activeTrendFilter.value) {
+      return false
+    }
+    if (!term) return true
+    return [p.id, p.nama, p.lokasi].some(
+      (val) => norm(val).includes(term) || (termCode.length > 0 && normCode(val).includes(termCode)),
+    )
+  })
 })
 
 const countText = computed(() => {
   if (isLoading.value) return 'Memuat daftar pasien...'
   if (loadError.value) return 'Daftar pasien belum dapat dimuat'
   const term = norm(searchQuery.value)
-  if (term) {
+  const hasFilter = activeTrendFilter.value !== 'all'
+  if (term || hasFilter) {
     const n = filteredPatients.value.length
     const base = `${n} dari ${patients.value.length} pasien`
-    return n === 1 ? `${base} · tekan Enter untuk memilih` : base
+    return term && n === 1 ? `${base} · tekan Enter untuk memilih` : base
   }
   return `${patients.value.length} pasien terdaftar`
 })
+
+function resetListFilters() {
+  searchQuery.value = ''
+  activeTrendFilter.value = 'all'
+}
+
+function selectQuickLokasi(loc: string) {
+  lokasi.value = lokasi.value === loc ? '' : loc
+}
 
 function badgeClass(status: PatientTrendBadge): string {
   if (status === 'menurun') return 'good'
@@ -96,6 +139,7 @@ function badgeText(p: PatientSummary): string {
   return formatPatientTrendBadge(p.status)
 }
 
+let isUnmounted = false
 let draftTimer: ReturnType<typeof setTimeout> | null = null
 let draftClearedOnSubmit = false
 
@@ -253,7 +297,7 @@ async function selectTab(tab: 'lama' | 'baru', focusBtn = false) {
   }
 }
 
-// Sliding tab underline: follows the active tab instead of jumping.
+// Sliding tab pill thumb: follows the active tab smoothly.
 const indicatorStyle = ref<Record<string, string>>({ opacity: '0' })
 
 function updateIndicator() {
@@ -334,14 +378,6 @@ function onConsentChange() {
 async function loadData() {
   isLoading.value = true
   loadError.value = ''
-  try {
-    const health = await checkServerHealth()
-    serverOnline.value = health.status === 'ok'
-    healthLabel.value = health.status === 'ok' ? 'Server terhubung' : 'Server tidak terhubung'
-  } catch {
-    serverOnline.value = false
-    healthLabel.value = 'Server tidak terhubung'
-  }
 
   try {
     patients.value = await fetchPatients()
@@ -360,6 +396,7 @@ async function loadData() {
 }
 
 async function handleSubmit() {
+  if (isSubmitting.value) return
   formServerError.value = ''
   const a = validRM()
   const b = validUsia()
@@ -396,10 +433,16 @@ async function handleSubmit() {
     await router.push(patientUploadUrl(created.id))
   } catch (err) {
     if (err instanceof ApiError && err.status === 409) {
+      fetchPatients()
+        .then((list) => {
+          patients.value = list
+        })
+        .catch(() => {})
       const freshRm = await loadNextRmIfNeeded(true)
       if (freshRm && freshRm.toUpperCase() !== normalizedId) {
         rmTouched.value = false
-        rmErr.value = `Nomor RM ${normalizedId} sudah terdaftar. Nomor baru ${freshRm} telah diisi; silakan simpan atau ubah.`
+        rmErr.value = ''
+        formServerError.value = `Nomor RM ${normalizedId} sudah terdaftar. Nomor baru ${freshRm} telah diisi; silakan simpan atau ubah.`
       } else {
         rmErr.value = err.message
       }
@@ -408,8 +451,26 @@ async function handleSubmit() {
       return
     }
     if (err instanceof ApiError && err.status === 422) {
-      rmErr.value = err.message
-      rmInput.value?.focus()
+      const msgLower = err.message.toLowerCase()
+      if (msgLower.includes('umur') || msgLower.includes('usia')) {
+        usiaErr.value = err.message
+        await nextTick()
+        usiaInput.value?.focus()
+      } else if (
+        msgLower.includes('consent') ||
+        msgLower.includes('persetujuan') ||
+        msgLower.includes('setuju')
+      ) {
+        consentErr.value = err.message
+        await nextTick()
+        consentInput.value?.focus()
+      } else if (msgLower.includes('rekam medis') || /\brm\b/i.test(err.message)) {
+        rmErr.value = err.message
+        await nextTick()
+        rmInput.value?.focus()
+      } else {
+        formServerError.value = err.message
+      }
       return
     }
     formServerError.value =
@@ -425,6 +486,11 @@ onMounted(async () => {
   document.title = 'Pilih Pasien · WoundAI'
   window.addEventListener('resize', updateIndicator)
   updateIndicator()
+  if (typeof document !== 'undefined' && 'fonts' in document && document.fonts?.ready) {
+    void document.fonts.ready.then(() => {
+      if (!isUnmounted) updateIndicator()
+    })
+  }
   await loadData()
   // Desktop only: the clinician can start typing immediately. Skipped on touch to avoid popping the keyboard.
   if (
@@ -438,6 +504,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  isUnmounted = true
   window.removeEventListener('resize', updateIndicator)
   if (draftTimer !== null && !draftClearedOnSubmit) {
     saveDraft()
@@ -447,40 +514,73 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="h2-page">
+    <WarmAmbientBg variant="workspace" />
     <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
 
-    <header class="topbar">
-      <div class="topbar-in">
-        <RouterLink class="brand" to="/" aria-label="WoundAI, ke Beranda">
-          <span class="brand-mark" aria-hidden="true">+</span>
-          <span>
-            <span class="brand-name">WoundAI</span>
-            <span class="brand-sub">Pemantauan Ulkus Kusta</span>
-          </span>
-        </RouterLink>
-
-        <div class="topright">
-          <nav class="topnav" aria-label="Navigasi utama">
-            <RouterLink to="/">Beranda</RouterLink>
-            <RouterLink to="/pemeriksaan" aria-current="page">Pemeriksaan</RouterLink>
-          </nav>
-
-          <span
-            class="server-pill"
-            :class="{ online: serverOnline === true, offline: serverOnline === false }"
-            role="status"
-            aria-live="polite"
-          >
-            <span class="dot" aria-hidden="true"></span>
-            <span class="server-text">{{ healthLabel }}</span>
-          </span>
-        </div>
-      </div>
-    </header>
-
     <main id="main-content" class="main-container">
-      <div class="page-head">
-        <h1>Pilih Pasien</h1>
+      <div class="header-bar">
+        <div class="page-head">
+          <span class="k-accent-bar" aria-hidden="true"></span>
+          <h1>Pilih Pasien</h1>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Jenis pasien">
+          <button
+            id="tab-lama"
+            ref="tabLamaBtn"
+            class="tab"
+            role="tab"
+            type="button"
+            aria-controls="panel-lama"
+            :aria-selected="activeTab === 'lama'"
+            :tabindex="activeTab === 'lama' ? 0 : -1"
+            @click="selectTab('lama')"
+            @keydown="handleTabKeydown($event, 'lama')"
+          >
+            <svg
+              class="tab-ic"
+              viewBox="0 0 18 18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="2.5" y="3" width="13" height="12" rx="2.5" />
+              <path d="M6 7h6M6 10.5h4" />
+            </svg>
+            Pasien Lama
+          </button>
+          <button
+            id="tab-baru"
+            ref="tabBaruBtn"
+            class="tab"
+            role="tab"
+            type="button"
+            aria-controls="panel-baru"
+            :aria-selected="activeTab === 'baru'"
+            :tabindex="activeTab === 'baru' ? 0 : -1"
+            @click="selectTab('baru')"
+            @keydown="handleTabKeydown($event, 'baru')"
+          >
+            <svg
+              class="tab-ic"
+              viewBox="0 0 18 18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="7.5" cy="6.2" r="2.7" />
+              <path d="M2.8 14.5c0-2.3 2.1-4 4.7-4s4.7 1.7 4.7 4M14 6.5v4M12 8.5h4" />
+            </svg>
+            Pasien Baru
+          </button>
+          <span class="tab-indicator" :style="indicatorStyle" aria-hidden="true"></span>
+        </div>
       </div>
 
       <!-- Error Banner when Backend is Unreachable (No Offline Demo Fallback) -->
@@ -490,38 +590,6 @@ onBeforeUnmount(() => {
           <p>{{ loadError }}</p>
         </div>
         <button class="btn btn-retry" type="button" @click="loadData">Muat Ulang</button>
-      </div>
-
-      <div class="tabs" role="tablist" aria-label="Jenis pasien">
-        <button
-          id="tab-lama"
-          ref="tabLamaBtn"
-          class="tab"
-          role="tab"
-          type="button"
-          aria-controls="panel-lama"
-          :aria-selected="activeTab === 'lama'"
-          :tabindex="activeTab === 'lama' ? 0 : -1"
-          @click="selectTab('lama')"
-          @keydown="handleTabKeydown($event, 'lama')"
-        >
-          Pasien Lama
-        </button>
-        <button
-          id="tab-baru"
-          ref="tabBaruBtn"
-          class="tab"
-          role="tab"
-          type="button"
-          aria-controls="panel-baru"
-          :aria-selected="activeTab === 'baru'"
-          :tabindex="activeTab === 'baru' ? 0 : -1"
-          @click="selectTab('baru')"
-          @keydown="handleTabKeydown($event, 'baru')"
-        >
-          Pasien Baru
-        </button>
-        <span class="tab-indicator" :style="indicatorStyle" aria-hidden="true"></span>
       </div>
 
       <!-- TAB 1: PASIEN LAMA -->
@@ -551,7 +619,7 @@ onBeforeUnmount(() => {
             ref="searchInput"
             v-model="searchQuery"
             type="search"
-            placeholder="Cari RM, nama, atau lokasi"
+            placeholder="Cari RM, nama, atau lokasi..."
             autocomplete="off"
             :disabled="Boolean(loadError)"
             @keydown="handleSearchKeydown"
@@ -577,19 +645,40 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
-        <p id="count" class="count" role="status" aria-live="polite">{{ countText }}</p>
+        <div class="list-toolbar">
+          <p id="count" class="count" role="status" aria-live="polite">{{ countText }}</p>
+          <div
+            v-if="!loadError"
+            class="trend-filters"
+            role="group"
+            aria-label="Filter status perkembangan luka"
+          >
+            <button
+              v-for="opt in TREND_FILTER_OPTIONS"
+              :key="opt.value"
+              :id="`filter-${opt.value}`"
+              type="button"
+              class="trend-filter-pill"
+              :class="{ 'is-active': activeTrendFilter === opt.value }"
+              :aria-pressed="activeTrendFilter === opt.value"
+              @click="activeTrendFilter = opt.value"
+            >
+              <span v-if="opt.dotClass" class="tf-dot" :class="opt.dotClass" aria-hidden="true"></span>
+              <span>{{ opt.label }}</span>
+            </button>
+          </div>
+        </div>
 
         <!-- Skeleton Placeholder Cards during Initial Load (Prevents Layout Shift) -->
         <ul v-if="isLoading" class="list" aria-hidden="true">
           <li v-for="n in 3" :key="`skel-${n}`" class="card skeleton-card">
-            <span class="skel-pill skel-badge"></span>
             <div class="card-main">
               <div class="rm-line">
                 <span class="skel-line skel-rm"></span>
                 <span class="skel-line skel-name"></span>
+                <span class="skel-pill skel-badge"></span>
               </div>
               <div class="skel-line skel-attrs"></div>
-              <div class="skel-line skel-history"></div>
             </div>
             <span class="skel-btn"></span>
           </li>
@@ -601,69 +690,75 @@ onBeforeUnmount(() => {
             v-for="(p, idx) in filteredPatients"
             :key="p.id"
             class="card"
+            :class="`trend-${badgeClass(p.status)}`"
             :style="{ '--i': Math.min(idx, 6) }"
           >
-            <span class="badge" :class="badgeClass(p.status)" :title="badgeText(p)">
-              <!-- Neutral direction arrows: describe the measured change, never judge it. -->
-              <svg
-                v-if="p.status === 'menurun'"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M8 3v10M4 9l4 4 4-4" />
-              </svg>
-              <svg
-                v-else-if="p.status === 'meningkat'"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M8 13V3M4 7l4-4 4 4" />
-              </svg>
-              <svg
-                v-else-if="p.status === 'stabil'"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M3 8h10M9 4l4 4-4 4" />
-              </svg>
-              <svg
-                v-else
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                aria-hidden="true"
-              >
-                <circle cx="8" cy="8" r="3.5" />
-              </svg>
-              {{ badgeText(p) }}
-            </span>
+            <span class="trend-bar" :class="badgeClass(p.status)" aria-hidden="true"></span>
 
             <div class="card-main">
               <div class="rm-line">
                 <span class="rm">{{ p.id }}</span>
                 <span v-if="p.nama" class="nama">{{ p.nama }}</span>
+
+                <span class="badge" :class="badgeClass(p.status)" :title="badgeText(p)">
+                  <svg
+                    v-if="p.status === 'menurun'"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M8 3v10M4 9l4 4 4-4" />
+                  </svg>
+                  <svg
+                    v-else-if="p.status === 'meningkat'"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M8 13V3M4 7l4-4 4 4" />
+                  </svg>
+                  <svg
+                    v-else-if="p.status === 'stabil'"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 8h10M9 4l4 4-4 4" />
+                  </svg>
+                  <svg
+                    v-else
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.9"
+                    aria-hidden="true"
+                  >
+                    <circle cx="8" cy="8" r="3.5" />
+                  </svg>
+                  {{ badgeText(p) }}
+                </span>
               </div>
-              <div v-if="patientAttrs(p).length > 0" class="attrs">
-                <span v-for="(attr, idx) in patientAttrs(p)" :key="idx">{{ attr }}</span>
-              </div>
-              <div class="history">
-                <strong>{{ p.n }} kunjungan</strong> · Terakhir: {{ p.terakhir }}
+
+              <div class="sub-line">
+                <span v-if="patientAttrs(p).length > 0" class="attrs">
+                  <span v-for="(attr, aIdx) in patientAttrs(p)" :key="aIdx">{{ attr }}</span>
+                </span>
+                <span v-if="patientAttrs(p).length > 0" class="sub-sep" aria-hidden="true">·</span>
+                <span class="history">
+                  <strong>{{ p.n }} kunjungan</strong> ({{ p.terakhir }})
+                </span>
               </div>
             </div>
 
@@ -681,7 +776,7 @@ onBeforeUnmount(() => {
                 :aria-label="`Pilih pasien ${p.id}${p.nama ? ', ' + p.nama : ''}, ${p.n} kunjungan, ${badgeText(p)}`"
                 @keydown="handleCardSpaceKey($event, p.id)"
               >
-                <span class="primary-label">Pilih Pasien</span>
+                <span class="primary-label">Pilih</span>
                 <span class="arrow" aria-hidden="true">→</span>
               </RouterLink>
             </div>
@@ -693,13 +788,31 @@ onBeforeUnmount(() => {
           class="empty"
           :hidden="isLoading || Boolean(loadError) || filteredPatients.length > 0"
         >
-          <p v-if="searchQuery.trim()">
+          <p v-if="searchQuery.trim() && activeTrendFilter !== 'all'">
+            Tidak ada pasien dengan status tersebut yang cocok dengan
+            <strong>{{ searchQuery.trim() }}</strong>.
+          </p>
+          <p v-else-if="searchQuery.trim()">
             Tidak ada pasien yang cocok dengan <strong>{{ searchQuery.trim() }}</strong>.
           </p>
+          <p v-else-if="activeTrendFilter !== 'all'">
+            Tidak ada pasien dengan status tren tersebut.
+          </p>
           <p v-else>Belum ada pasien terdaftar.</p>
-          <button class="btn-secondary" type="button" @click="goToRegister">
-            Daftarkan sebagai pasien baru
-          </button>
+          <div class="empty-actions">
+            <button
+              v-if="activeTrendFilter !== 'all' || searchQuery.trim()"
+              id="btn-reset-filters"
+              class="btn-secondary"
+              type="button"
+              @click="resetListFilters"
+            >
+              Tampilkan semua pasien
+            </button>
+            <button class="btn-secondary" type="button" @click="goToRegister">
+              Daftarkan sebagai pasien baru
+            </button>
+          </div>
         </div>
       </section>
 
@@ -720,11 +833,14 @@ onBeforeUnmount(() => {
         </div>
 
         <form id="form" novalidate @submit.prevent="handleSubmit">
-          <div class="field">
-            <label for="rm">
-              Nomor Rekam Medis <span class="req" aria-hidden="true">*</span>
-              <span class="sr">(wajib)</span>
-            </label>
+          <div class="field field-rm-hero">
+            <div class="label-row">
+              <label for="rm">
+                Nomor Rekam Medis <span class="req" aria-hidden="true">*</span>
+                <span class="sr">(wajib)</span>
+              </label>
+              <span class="rm-auto-tag" aria-hidden="true">Otomatis · Bisa diubah</span>
+            </div>
             <input
               id="rm"
               ref="rmInput"
@@ -740,13 +856,16 @@ onBeforeUnmount(() => {
               @blur="validRM"
               @input="onRmInput"
             />
-            <p id="rm-hint" class="hint">Dibuat otomatis, bisa diubah</p>
+            <p id="rm-hint" class="hint">Dibuat otomatis dari urutan terakhir, tetap bisa diedit manual.</p>
             <p id="rm-err" class="err" :hidden="!rmErr">{{ rmErr }}</p>
           </div>
 
           <div class="opt-section-head">
-            <h2>Data tambahan</h2>
-            <p class="opt">(opsional) Boleh dikosongkan bila belum ada.</p>
+            <div class="opt-title-row">
+              <h2>Data tambahan</h2>
+              <span class="opt-pill" aria-hidden="true">Opsional</span>
+            </div>
+            <p class="opt">Boleh dikosongkan bila belum tersedia saat pemeriksaan.</p>
           </div>
 
           <div class="field">
@@ -757,40 +876,59 @@ onBeforeUnmount(() => {
               class="control"
               name="nama"
               type="text"
+              maxlength="100"
               placeholder="Contoh: Tn. S"
               autocomplete="off"
               aria-describedby="nama-hint"
             />
-            <p id="nama-hint" class="hint">Cukup inisial demi privasi pasien.</p>
+            <p id="nama-hint" class="hint">Cukup inisial demi menjaga privasi pasien.</p>
           </div>
 
           <div class="row">
             <div class="field">
               <label for="usia">Usia (tahun)</label>
-              <input
-                id="usia"
-                ref="usiaInput"
-                v-model="usia"
-                class="control"
-                name="usia"
-                type="number"
-                inputmode="numeric"
-                min="0"
-                max="120"
-                :aria-invalid="Boolean(usiaErr)"
-                aria-describedby="usia-err"
-                @input="validUsia"
-              />
+              <div class="input-wrap">
+                <input
+                  id="usia"
+                  ref="usiaInput"
+                  v-model="usia"
+                  class="control has-unit"
+                  name="usia"
+                  type="number"
+                  inputmode="numeric"
+                  placeholder="0–120"
+                  min="0"
+                  max="120"
+                  :aria-invalid="Boolean(usiaErr)"
+                  aria-describedby="usia-err"
+                  @input="validUsia"
+                />
+                <span class="input-unit" aria-hidden="true">thn</span>
+              </div>
               <p id="usia-err" class="err" :hidden="!usiaErr">{{ usiaErr }}</p>
             </div>
 
             <div class="field">
               <label for="jk">Jenis Kelamin</label>
-              <select id="jk" v-model="jk" class="control" name="jk">
-                <option value="">Pilih Jenis Kelamin</option>
-                <option value="Laki-laki">Laki-laki</option>
-                <option value="Perempuan">Perempuan</option>
-              </select>
+              <div class="input-wrap">
+                <select id="jk" v-model="jk" class="control select-control" name="jk">
+                  <option value="">Pilih Jenis Kelamin</option>
+                  <option value="Laki-laki">Laki-laki</option>
+                  <option value="Perempuan">Perempuan</option>
+                </select>
+                <svg
+                  class="select-chev"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m4.5 6.5 3.5 3.5 3.5-3.5" />
+                </svg>
+              </div>
             </div>
           </div>
 
@@ -802,6 +940,7 @@ onBeforeUnmount(() => {
               class="control"
               name="lokasi"
               type="text"
+              maxlength="120"
               list="lokasi-list"
               placeholder="Contoh: Telapak kaki kanan"
               autocomplete="off"
@@ -809,9 +948,27 @@ onBeforeUnmount(() => {
             <datalist id="lokasi-list">
               <option v-for="loc in LOKASI_OPTIONS" :key="loc" :value="loc" />
             </datalist>
+
+            <div class="lokasi-chips" role="group" aria-label="Pilihan cepat lokasi ulkus">
+              <button
+                v-for="chip in QUICK_LOKASI_CHIPS"
+                :key="chip"
+                type="button"
+                class="lokasi-chip"
+                :class="{ 'is-active': lokasi === chip }"
+                :aria-pressed="lokasi === chip"
+                @click="selectQuickLokasi(chip)"
+              >
+                {{ chip }}
+              </button>
+            </div>
           </div>
 
-          <div id="consent-box" class="consent" :class="{ invalid: Boolean(consentErr) }">
+          <div
+            id="consent-box"
+            class="consent"
+            :class="{ invalid: Boolean(consentErr), 'is-checked': consent }"
+          >
             <label class="consent-label" for="consent">
               <input
                 id="consent"
@@ -824,7 +981,7 @@ onBeforeUnmount(() => {
                 aria-describedby="consent-err"
                 @change="onConsentChange"
               />
-              <span>
+              <span class="consent-copy">
                 Pasien sudah setuju fotonya didokumentasikan
                 <span class="req" aria-hidden="true">*</span>
                 <span class="sr">(wajib)</span>
@@ -836,7 +993,10 @@ onBeforeUnmount(() => {
           <div class="form-actions">
             <p class="note">Setelah disimpan, Anda akan diarahkan ke halaman unggah foto.</p>
             <button id="submit-btn" class="btn" type="submit" :disabled="isSubmitting">
-              Simpan dan Lanjut <span class="arrow" aria-hidden="true">→</span>
+              <template v-if="isSubmitting">Menyimpan...</template>
+              <template v-else>
+                Simpan dan Lanjut <span class="arrow" aria-hidden="true">→</span>
+              </template>
             </button>
           </div>
         </form>
@@ -846,9 +1006,29 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* Palet Warm Linen & Sage Clinic — H2 Pilih Pasien */
 .h2-page {
+  --bg: #faf7f2;
+  --band: #f2ece2;
+  --surface: #ffffff;
+  --navy: #243b35;
+  --navy-hover: #1c2f2a;
+  --teal: #2e5e54;
+  --teal-hover: #244c44;
+  --teal-soft: #ebf2ee;
+  --border: #e5ddd0;
+  --border-strong: #cec3b2;
+  --border-control: #7a7165;
+  --text: #23211e;
+  --text-2: #4e4942;
+  --text-muted: #6e685f;
+  --sans: 'Poppins', Inter, system-ui, sans-serif;
+
+  --h2-lime-bar: #c27d52;
+
+  position: relative;
   min-height: 100dvh;
-  background: var(--bg);
+  background: #faf7f2;
   color: var(--text);
   font-family: var(--sans);
   font-size: var(--fs-md);
@@ -874,13 +1054,16 @@ p {
 }
 
 .skip-link {
-  position: absolute;
+  position: fixed;
   left: 16px;
-  top: -80px;
+  top: -120px;
   z-index: 100;
   background: var(--navy);
   color: #fff;
-  padding: 10px 16px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
   font-size: 14px;
   font-weight: 600;
   border-radius: var(--radius);
@@ -891,157 +1074,52 @@ p {
   top: 10px;
 }
 
-/* Top bar */
-.topbar {
-  min-height: 64px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+/* Page */
+.main-container {
+  position: relative;
+  z-index: 1;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 28px 24px 56px;
 }
 
-.topbar-in {
-  min-height: 64px;
-  max-width: 1120px;
-  margin: auto;
-  padding: 0 24px;
+.header-bar {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
 }
 
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.page-head {
+  width: fit-content;
 }
 
-.brand-mark {
+.k-accent-bar {
+  display: inline-block;
   width: 32px;
-  height: 32px;
-  border: 1.5px solid var(--navy);
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: var(--navy);
-  font-weight: 600;
-  font-size: 18px;
-  line-height: 1;
-  flex: none;
-}
-
-.brand-name {
-  display: block;
-  font-size: 16px;
-  font-weight: 650;
-  color: var(--navy);
-  letter-spacing: -0.01em;
-  line-height: 1.2;
-}
-
-.brand-sub {
-  display: block;
-  font-size: 12px;
-  color: var(--text-muted);
-  line-height: 1.2;
-}
-
-.topright {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  min-width: 0;
-}
-
-/* Penanda status server konsisten dengan H3 & H4 (dari GET /api/v1/health) */
-.server-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  font-weight: 400;
-  color: var(--text-muted);
-  background: transparent;
-  border: 0;
-  padding: 0;
-  white-space: nowrap;
-}
-
-.server-pill .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #94a3b8;
-  flex: none;
-}
-
-.server-pill.online .dot {
-  background: #16a34a;
-}
-
-.server-pill.offline .dot {
-  background: #dc2626;
-}
-
-.topnav {
-  display: flex;
-  height: 64px;
-  gap: 4px;
-}
-
-.topnav a {
-  display: flex;
-  align-items: center;
-  padding: 0 12px;
-  font-size: 14px;
-  color: var(--text-2);
-  position: relative;
-  transition: color var(--dur);
-}
-
-.topnav a:hover {
-  color: var(--navy);
-}
-
-.topnav a[aria-current='page'] {
-  color: var(--navy);
-  font-weight: 650;
-}
-
-.topnav a[aria-current='page']::after {
-  content: '';
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: -1px;
-  height: 2px;
-  background: var(--teal);
-}
-
-/* Page */
-.main-container {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 24px 24px 56px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--h2-lime-bar);
+  margin-bottom: 8px;
 }
 
 .page-head h1 {
-  font-size: 26px;
-  line-height: 1.25;
-  font-weight: 650;
-  letter-spacing: -0.02em;
+  font-size: 28px;
+  line-height: 1.22;
+  font-weight: 700;
+  letter-spacing: -0.025em;
   color: var(--navy);
 }
 
-/* Error Banner */
+/* Error Banner (border seragam tanpa side-stripe) */
 .error-banner {
   margin-top: 20px;
   margin-bottom: 16px;
   padding: 16px 18px;
   background: var(--error-soft);
   border: 1px solid var(--error-border);
-  border-left: 4px solid var(--error);
-  border-radius: var(--radius-lg);
+  border-radius: 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1051,61 +1129,89 @@ p {
 
 .error-banner-body strong {
   display: block;
-  color: #991b1b;
+  color: var(--error);
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .error-banner-body p {
   margin-top: 4px;
-  color: #7f1d1d;
+  color: var(--error);
   font-size: 13.5px;
 }
 
 .btn-retry {
-  background: #991b1b !important;
+  background: var(--error) !important;
   min-height: 44px !important;
-  padding: 0 14px !important;
+  padding: 0 16px !important;
   font-size: 13px !important;
+  border-radius: 999px !important;
 }
 
-/* Tabs */
+/* iPhone-style Frosted Glass Segmented Control Tabs */
 .tabs {
   position: relative;
-  display: flex;
-  gap: 28px;
-  margin-top: 12px;
-  border-bottom: 1px solid var(--border);
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: #f2ece2;
+  border: 1px solid var(--border);
+  box-shadow: none;
+  max-width: 100%;
 }
 
 .tab-indicator {
   position: absolute;
+  top: 4px;
+  bottom: 4px;
   left: 0;
-  bottom: -1px;
-  height: 2px;
-  background: var(--teal);
-  border-radius: 2px;
+  height: auto;
+  background: #ffffff;
+  border-radius: 999px;
+  z-index: 0;
+  box-shadow:
+    0 1px 3px rgba(35, 33, 30, 0.08),
+    0 0 0 1px #ddd4c5;
   transition:
-    transform 280ms cubic-bezier(0.2, 0, 0, 1),
-    width 280ms cubic-bezier(0.2, 0, 0, 1),
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 280ms cubic-bezier(0.22, 1, 0.36, 1),
     opacity 150ms;
   pointer-events: none;
 }
 
 .tab {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   font: inherit;
-  font-size: 15px;
+  font-size: 13.5px;
+  font-weight: 500;
   color: var(--text-2);
-  background: none;
+  background: transparent;
   border: 0;
-  padding: 12px 2px;
-  margin-bottom: -1px;
-  border-bottom: 2px solid transparent;
+  border-radius: 999px;
+  padding: 0 18px;
+  margin-bottom: 0;
+  min-height: 44px;
+  white-space: nowrap;
   cursor: pointer;
-  min-height: 48px;
+  transition: color var(--dur);
+}
+
+.tab-ic {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  opacity: 0.72;
   transition:
     color var(--dur),
-    border-color var(--dur);
+    opacity var(--dur);
 }
 
 .tab:hover {
@@ -1114,11 +1220,16 @@ p {
 
 .tab[aria-selected='true'] {
   color: var(--navy);
-  font-weight: 650;
+  font-weight: 600;
+}
+
+.tab[aria-selected='true'] .tab-ic {
+  color: var(--teal);
+  opacity: 1;
 }
 
 .panel {
-  padding-top: 16px;
+  padding-top: 20px;
 }
 
 .panel[hidden] {
@@ -1140,33 +1251,36 @@ p {
   }
 }
 
-/* Search (WCAG 1.4.11 Non-Text Contrast >= 3.0:1 via --border-control) */
+/* iPhone Spotlight-Style Frosted Search (WCAG 1.4.11 Non-Text Contrast >= 3.0:1 via --border-control) */
 .search {
   position: relative;
 }
 
 .search > svg {
   position: absolute;
-  left: 12px;
+  left: 16px;
   top: 50%;
   transform: translateY(-50%);
   width: 18px;
   height: 18px;
-  color: var(--text-muted);
+  color: var(--teal);
   pointer-events: none;
+  z-index: 1;
 }
 
 .search input {
   width: 100%;
-  height: 44px;
-  padding: 0 44px 0 38px;
+  height: 50px;
+  padding: 0 46px 0 44px;
   font: inherit;
   font-size: 14px;
   color: var(--text);
-  background: var(--surface);
+  background: #ffffff;
   border: 1px solid var(--border-control);
-  border-radius: var(--radius);
+  border-radius: 14px;
+  box-shadow: 0 2px 8px -4px rgba(35, 33, 30, 0.08);
   transition:
+    background-color var(--dur),
     border-color var(--dur),
     box-shadow var(--dur);
 }
@@ -1181,18 +1295,19 @@ p {
 
 .clear {
   position: absolute;
-  right: 0;
+  right: 4px;
   top: 50%;
   transform: translateY(-50%);
   width: 44px;
   height: 44px;
   border: 0;
   background: none;
-  border-radius: var(--radius);
+  border-radius: 12px;
   color: var(--text-muted);
   cursor: pointer;
   display: none;
   place-items: center;
+  z-index: 1;
 }
 
 .clear.show {
@@ -1200,7 +1315,7 @@ p {
 }
 
 .clear:hover {
-  background: var(--bg);
+  background: var(--teal-soft);
   color: var(--navy);
 }
 
@@ -1209,51 +1324,152 @@ p {
   height: 16px;
 }
 
+.list-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+  margin: 12px 2px 10px;
+}
+
 .count {
-  margin: 12px 0 10px;
+  margin: 0;
   font-size: 13px;
   color: var(--text-muted);
 }
 
-/* Cards */
+.trend-filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.trend-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 0;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 160ms, color 160ms;
+}
+
+.trend-filter-pill:hover {
+  background: #ffffff;
+  color: var(--navy);
+}
+
+.trend-filter-pill.is-active {
+  background: var(--navy);
+  color: #ffffff;
+  box-shadow: 0 4px 10px -6px rgba(36, 59, 53, 0.35);
+}
+
+.tf-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.tf-dot.warn {
+  background: #b86b2b;
+}
+
+.tf-dot.neutral {
+  background: #7a7165;
+}
+
+.tf-dot.good {
+  background: #2e5e54;
+}
+
+.trend-filter-pill.is-active .tf-dot.warn {
+  background: #e9b976;
+}
+
+.trend-filter-pill.is-active .tf-dot.neutral {
+  background: #d6cfc3;
+}
+
+.trend-filter-pill.is-active .tf-dot.good {
+  background: #9ec5b8;
+}
+
+/* Clean Minimalist 2-Line Clinical Patient Cards */
 .list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 
 .card {
   position: relative;
   cursor: pointer;
-  min-height: 96px;
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
-  padding: 18px 20px;
+  min-height: 78px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 4px 14px -8px rgba(35, 33, 30, 0.08);
+  padding: 15px 18px 15px 22px;
   display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas:
-    'main badge'
-    'main action';
-  column-gap: 20px;
-  row-gap: 12px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'main action';
+  column-gap: 16px;
+  align-items: center;
   transition:
-    border-color var(--dur),
+    background-color var(--dur),
     box-shadow var(--dur),
-    transform var(--dur);
-  -webkit-tap-highlight-color: rgba(31, 99, 104, 0.12);
+    transform var(--dur) cubic-bezier(0.16, 1, 0.3, 1);
+  -webkit-tap-highlight-color: rgba(46, 94, 84, 0.12);
 }
 
 .card:hover {
-  border-color: var(--border-control);
-  box-shadow: 0 3px 12px rgba(15, 41, 66, 0.08);
+  transform: translateY(-1.5px);
+  background: #ffffff;
+  border-color: rgba(46, 94, 84, 0.35);
+  box-shadow: 0 10px 24px -14px rgba(35, 33, 30, 0.14);
 }
 
 .card:active {
-  background: #fbfcfd;
+  transform: translateY(0);
+  background: #ffffff;
+}
+
+/* Static vertical clinical status accent bar along left inner edge */
+.trend-bar {
+  position: absolute;
+  left: 7px;
+  top: 14px;
+  bottom: 14px;
+  width: 3.5px;
+  border-radius: 999px;
+  background: #d8cfc1;
+}
+
+.trend-bar.good {
+  background: var(--teal);
+}
+
+.trend-bar.warn {
+  background: #b86b2b;
+}
+
+.trend-bar.neutral {
+  background: #8c8478;
 }
 
 /* Loaded cards settle in one after another (capped at 7 steps so long lists stay fast). */
@@ -1282,7 +1498,6 @@ p {
 .skeleton-card {
   cursor: default;
   pointer-events: none;
-  border-color: var(--border);
 }
 
 .skel-line,
@@ -1290,50 +1505,41 @@ p {
 .skel-btn {
   display: inline-block;
   border-radius: var(--radius-sm);
-  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background: linear-gradient(90deg, #ebe4d8 25%, #f5f0e7 50%, #ebe4d8 75%);
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;
 }
 
 .skel-badge {
-  grid-area: badge;
-  justify-self: end;
-  width: 210px;
-  height: 24px;
+  width: 132px;
+  height: 22px;
   border-radius: 999px;
 }
 
 .skel-rm {
-  width: 88px;
+  width: 78px;
   height: 20px;
 }
 
 .skel-name {
-  width: 56px;
-  height: 16px;
+  width: 60px;
+  height: 18px;
 }
 
 .skel-attrs {
   display: block;
   margin-top: 8px;
-  width: 220px;
+  width: 260px;
   height: 14px;
-}
-
-.skel-history {
-  display: block;
-  margin-top: 10px;
-  width: 170px;
-  height: 13px;
 }
 
 .skel-btn {
   grid-area: action;
   justify-self: end;
-  align-self: end;
-  width: 126px;
+  align-self: center;
+  width: 96px;
   height: 44px;
-  border-radius: var(--radius);
+  border-radius: 999px;
 }
 
 @keyframes shimmer {
@@ -1352,41 +1558,54 @@ p {
 
 .rm-line {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: 6px 10px;
 }
 
 .rm {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
-  font-size: 18px;
+  font-size: 15.5px;
   font-weight: 700;
   color: var(--navy);
   letter-spacing: 0.01em;
 }
 
 .nama {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--text);
 }
 
-.attrs {
+.nama::before {
+  content: '·';
+  margin-right: 8px;
+  color: var(--border-control);
+  font-weight: 400;
+}
+
+.sub-line {
   margin-top: 4px;
-  font-size: 14px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-size: 13.5px;
   color: var(--text-2);
 }
 
 .attrs span + span::before {
   content: '·';
-  margin: 0 8px;
+  margin: 0 6px;
+  color: var(--border-control);
+}
+
+.sub-sep {
   color: var(--border-control);
 }
 
 .history {
-  margin-top: 8px;
-  font-size: 13px;
   color: var(--text-muted);
 }
 
@@ -1396,28 +1615,26 @@ p {
 }
 
 .badge {
-  grid-area: badge;
-  justify-self: end;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
+  gap: 5px;
+  padding: 2px 10px;
   border-radius: 999px;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.45;
   white-space: nowrap;
 }
 
 .badge svg {
-  width: 13px;
-  height: 13px;
+  width: 12px;
+  height: 12px;
   flex: none;
 }
 
 .badge.good {
-  background: var(--teal-soft);
-  color: var(--teal);
+  background: var(--green-soft);
+  color: var(--green);
 }
 
 .badge.warn {
@@ -1439,25 +1656,29 @@ p {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 44px;
   padding: 0 18px;
-  background: var(--navy);
-  color: #fff;
+  background: var(--teal);
+  color: #ffffff;
   font: inherit;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
   transition:
     background-color var(--dur),
-    transform var(--dur);
+    color var(--dur),
+    transform var(--dur) cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow var(--dur);
 }
 
 .btn:hover {
-  background: var(--navy-hover);
+  background: var(--teal-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 16px -8px rgba(46, 94, 84, 0.3);
 }
 
 .btn:disabled {
@@ -1468,19 +1689,14 @@ p {
 .card-actions {
   grid-area: action;
   justify-self: end;
-  align-self: end;
+  align-self: center;
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
-.card-primary-btn {
-  grid-area: action;
-  justify-self: end;
-  align-self: end;
-}
-
+/* Quiet ghost secondary button & soft-tinted primary button that fills on card hover */
 .btn-secondary {
   position: relative;
   z-index: 2;
@@ -1488,40 +1704,48 @@ p {
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 0 14px;
-  background: var(--surface);
-  color: var(--navy);
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius);
-  font-size: 13.5px;
-  font-weight: 600;
+  padding: 0 13px;
+  background: transparent;
+  color: var(--text-2);
+  border: 0;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
   white-space: nowrap;
   transition:
     background-color var(--dur),
-    border-color var(--dur),
     color var(--dur);
 }
 
 .btn-secondary:hover {
   background: var(--teal-soft);
-  border-color: var(--teal);
-  color: var(--teal);
+  color: var(--navy);
+}
+
+.card-primary-btn {
+  background: var(--teal-soft);
+  color: var(--teal-hover);
+  padding: 0 16px;
 }
 
 .card-primary-btn::after {
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: var(--radius-lg);
+  border-radius: 18px;
   z-index: 1;
 }
 
-.card:hover .card-primary-btn {
-  background: var(--navy-hover);
+.card:hover .card-primary-btn,
+.card-primary-btn:hover,
+.card-primary-btn:focus-visible {
+  background: var(--teal);
+  color: #ffffff;
+  box-shadow: 0 6px 14px -8px rgba(46, 94, 84, 0.3);
 }
 
 .card:hover .card-primary-btn .arrow {
-  transform: translateX(2px);
+  transform: translateX(3px);
 }
 
 .arrow {
@@ -1536,9 +1760,9 @@ p {
   gap: 14px;
   text-align: center;
   padding: 36px 16px;
-  background: var(--surface);
+  background: #ffffff;
   border: 1px dashed var(--border-control);
-  border-radius: var(--radius-lg);
+  border-radius: 18px;
   color: var(--text-2);
   font-size: 14px;
 }
@@ -1547,30 +1771,110 @@ p {
   display: none;
 }
 
-/* Form */
+.empty-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.empty .btn-secondary {
+  background: var(--teal-soft);
+  color: var(--teal-hover);
+  font-weight: 600;
+  padding: 0 16px;
+}
+
+/* Form Tab 2: Frosted Glass Surface */
 form {
-  background: var(--surface);
+  background: #ffffff;
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 24px;
+  border-radius: 18px;
+  box-shadow: 0 8px 24px -16px rgba(35, 33, 30, 0.1);
+  padding: 26px 28px 28px;
+}
+
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.label-row label {
+  margin-bottom: 0;
+}
+
+.rm-auto-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--teal-soft);
+  color: var(--teal-hover);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-unit {
+  position: absolute;
+  right: 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.select-chev {
+  position: absolute;
+  right: 14px;
+  width: 16px;
+  height: 16px;
+  color: var(--text-2);
+  pointer-events: none;
 }
 
 .opt-section-head {
-  margin-top: 20px;
-  padding-top: 16px;
+  margin-top: 22px;
+  padding-top: 18px;
   border-top: 1px solid var(--border);
-  margin-bottom: 12px;
+  margin-bottom: 14px;
+}
+
+.opt-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .opt-section-head h2 {
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--navy);
   line-height: 1.3;
+  margin: 0;
+}
+
+.opt-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--band);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .opt-section-head .opt {
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
 .opt-section-head + .field {
@@ -1583,6 +1887,43 @@ form {
 
 .field-lokasi {
   margin-top: 18px;
+}
+
+.lokasi-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.lokasi-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--band);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--dur),
+    color var(--dur);
+}
+
+.lokasi-chip:hover {
+  background: var(--teal-soft);
+  color: var(--navy);
+}
+
+.lokasi-chip.is-active {
+  background: var(--teal);
+  color: #ffffff;
+  font-weight: 600;
 }
 
 .row {
@@ -1614,33 +1955,49 @@ label {
   color: var(--error);
 }
 
-/* Form inputs meet WCAG 1.4.11 Non-Text Contrast (>= 3.0:1) via --border-control */
+/* Form inputs meet WCAG 1.4.11 Non-Text Contrast >= 3.0:1 via --border-control */
 input.control,
 select.control {
   width: 100%;
-  height: 44px;
-  padding: 0 12px;
+  height: 48px;
+  padding: 0 14px;
   font: inherit;
   font-size: 14px;
   color: var(--text);
-  background: var(--surface);
+  background: #ffffff;
   border: 1px solid var(--border-control);
-  border-radius: var(--radius);
+  border-radius: 12px;
   transition:
+    background-color var(--dur),
     border-color var(--dur),
     box-shadow var(--dur);
 }
 
+input.control.has-unit {
+  padding-right: 42px;
+}
+
+select.control.select-control {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 36px;
+}
+
 .rm-input {
   font-family: var(--mono);
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--navy);
 }
 
 input.control:focus,
 select.control:focus,
 .search input:focus {
   outline: none;
-  border-color: var(--navy);
-  box-shadow: 0 0 0 2px var(--navy);
+  background: #ffffff;
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(46, 94, 84, 0.18);
 }
 
 input.control:focus-visible,
@@ -1670,18 +2027,22 @@ select.control:focus-visible,
   display: none;
 }
 
-/* Informed consent */
+/* Informed consent (borderless interior surface — tanpa nested-card) */
 .consent {
   margin-top: 22px;
-  padding: 12px 16px;
+  padding: 14px 16px;
   background: var(--teal-soft);
-  border: 1px solid #99c2c4;
-  border-radius: var(--radius-lg);
+  border: 0;
+  border-radius: 14px;
+  transition: background-color var(--dur);
+}
+
+.consent.is-checked {
+  background: #ddeae2;
 }
 
 .consent.invalid {
   background: var(--error-soft);
-  border-color: var(--error-border);
 }
 
 .consent-label {
@@ -1696,12 +2057,16 @@ select.control:focus-visible,
   cursor: pointer;
 }
 
+.consent-copy {
+  flex: 1;
+}
+
 .consent-label input {
   flex: none;
   width: 22px;
   height: 22px;
   margin: 1px 0 0;
-  accent-color: var(--navy);
+  accent-color: var(--teal);
   cursor: pointer;
 }
 
@@ -1741,144 +2106,86 @@ select.control:focus-visible,
 }
 
 @media (max-width: 640px) {
-  .topbar-in {
-    padding: 8px 16px;
-  }
-  .topright {
-    width: 100%;
-    justify-content: space-between;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .brand-sub {
-    display: none;
-  }
-  .topnav {
-    height: 44px;
-  }
-  .topnav a {
-    padding: 0 10px;
-    min-height: 44px;
-  }
-  .topnav a[aria-current='page']::after {
-    left: 10px;
-    right: 10px;
-    bottom: 0;
-  }
-  .server-pill {
-    font-size: 12px;
-  }
   .main-container {
-    padding: 10px 16px 36px;
+    padding: 14px 16px 36px;
+  }
+  .header-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
   }
   .page-head h1 {
-    font-size: 22px;
+    font-size: 24px;
   }
   .tabs {
-    margin-top: 6px;
-    gap: 24px;
+    display: grid;
+    width: 100%;
+  }
+  .tab {
+    padding: 0 12px;
   }
   .panel {
-    padding-top: 10px;
+    padding-top: 14px;
   }
-  .count {
-    margin: 6px 0;
+  .list-toolbar {
+    margin: 8px 2px;
+    gap: 8px;
+  }
+  .trend-filter-pill {
+    min-height: 44px;
+    padding: 0 12px;
+  }
+  .attrs span {
+    white-space: nowrap;
   }
   .list {
     gap: 8px;
   }
   .card {
     min-height: 0;
-    padding: 8px 12px;
+    padding: 12px 12px 12px 18px;
+    border-radius: 16px;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'rm badge'
-      'attrs attrs'
-      'history action';
+    grid-template-areas: 'main action';
     column-gap: 8px;
-    row-gap: 2px;
     align-items: center;
   }
-  .card-main {
-    display: contents;
+  .card:hover {
+    transform: none;
   }
   .rm-line {
-    grid-area: rm;
-    min-width: 0;
-    gap: 2px 6px;
+    gap: 4px 8px;
   }
   .rm {
-    font-size: 15.5px;
-    line-height: 1.25;
+    font-size: 14.5px;
   }
   .nama {
-    font-size: 14px;
-    line-height: 1.25;
-  }
-  .badge,
-  .skel-badge {
-    grid-area: badge;
-    justify-self: end;
-    align-self: center;
+    font-size: 14.5px;
   }
   .badge {
     padding: 2px 8px;
-    font-size: 11.5px;
+    font-size: 12px;
   }
-  .attrs,
-  .skel-attrs {
-    grid-area: attrs;
-    margin-top: 1px;
-    font-size: 13px;
-    line-height: 1.3;
-  }
-  .history,
-  .skel-history {
-    grid-area: history;
-    margin-top: 0;
+  .sub-line {
+    margin-top: 3px;
     font-size: 12.5px;
-    line-height: 1.3;
-    min-width: 0;
-  }
-  .card-actions,
-  .skel-btn {
-    grid-area: action;
-    justify-self: end;
-    align-self: center;
+    gap: 2px 6px;
   }
   .card-actions {
-    width: auto;
-    justify-content: flex-end;
-    flex-wrap: nowrap;
     gap: 2px;
-    margin-top: 0;
   }
   .card-history-btn {
     min-width: 44px;
     min-height: 44px;
-    padding: 0 6px;
-    border: 0;
-    background: transparent;
-    color: var(--teal);
-    font-size: 13px;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    padding: 0 8px;
+    font-size: 12.5px;
   }
-  .card-history-btn:hover {
-    background: var(--teal-soft);
-  }
-  .card-primary-btn {
+  .btn.card-primary-btn {
     width: auto;
     min-width: 44px;
     min-height: 44px;
-    padding: 0;
-    background: transparent;
-    color: var(--navy);
-    font-size: 16px;
-  }
-  .card:hover .card-primary-btn {
-    background: transparent;
-    color: var(--teal);
+    padding: 0 12px;
+    font-size: 14px;
   }
   .card-primary-btn .primary-label {
     position: absolute;
@@ -1888,34 +2195,38 @@ select.control:focus-visible,
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
+  .rm-auto-tag {
+    white-space: nowrap;
+  }
   .opt-section-head {
-    margin-top: 12px;
-    padding-top: 10px;
-    margin-bottom: 8px;
+    margin-top: 14px;
+    padding-top: 12px;
+    margin-bottom: 10px;
   }
   .field + .field,
   .field-lokasi,
   .row {
-    margin-top: 10px;
+    margin-top: 12px;
   }
   .row {
-    grid-template-columns: 104px minmax(0, 1fr);
+    grid-template-columns: 108px minmax(0, 1fr);
     gap: 10px;
   }
   .row .field + .field {
     margin-top: 0;
   }
   form {
-    padding: 14px;
+    padding: 16px;
+    border-radius: 18px;
   }
   .consent {
-    margin-top: 12px;
-    padding: 10px 12px;
+    margin-top: 14px;
+    padding: 12px;
   }
   .form-actions {
-    margin-top: 12px;
-    padding-top: 12px;
-    gap: 8px;
+    margin-top: 14px;
+    padding-top: 14px;
+    gap: 10px;
     flex-direction: column;
     align-items: stretch;
   }

@@ -10,20 +10,27 @@ from fastapi import Depends
 import numpy as np
 from PIL import Image, ImageOps
 import torch
+import torch.nn as nn
+import torch.nn.functional as F
 
 from app.core.config import settings
 from app.services.storage import DEFAULT_STUB_WOUND_PX, generate_stub_binary_mask_png
-from app.services.unet_model import ResNet34UNet
+from app.services.unet_model import (
+    EXPECTED_RESNET34_UNET_PARAMS,
+    build_segmentation_model,
+    count_model_parameters,
+)
 
 logger = logging.getLogger(__name__)
 
-EXPECTED_RESNET34_UNET_PARAMS = 24_860_105
+CANONICAL_MASK_SIZE = 256
 IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32).reshape(1, 1, 3)
 IMAGENET_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32).reshape(1, 1, 3)
 
 SegmentationFn = Callable[[bytes], tuple[int, bytes]]
 
-_MODEL: ResNet34UNet | None = None
+_MODEL: nn.Module | None = None
+_MODEL_ARCH: str | None = None
 _MODEL_DEVICE = torch.device("cpu")
 _LAST_INFERENCE_MS: float | None = None
 _HASH_CACHE: tuple[str, int, int, str] | None = None
@@ -77,12 +84,14 @@ def get_model_identity() -> dict[str, object]:
     ckpt_path = resolve_checkpoint_path()
     ckpt_exists = ckpt_path.is_file()
     return {
+        "arch": settings.model_arch,
         "checkpoint_name": cfg_name,
         "checkpoint_sha256_short": get_checkpoint_sha256_short() if ckpt_exists else None,
         "loaded": bool(_MODEL is not None and ckpt_exists),
         "normalization": settings.model_normalization,
         "input_size": settings.model_input_size,
         "binary_threshold": settings.model_binary_threshold,
+        "use_tta": settings.model_use_tta,
     }
 
 
@@ -90,15 +99,16 @@ def load_segmentation_model(
     checkpoint_path: str | Path | None = None,
     *,
     require_exists: bool = False,
-) -> ResNet34UNet | None:
+) -> nn.Module | None:
     """
-    Loads ResNet34UNet once at startup with strict=True and model.eval(),
-    and verifies total_parameters == 24,860,105 (Bab 3.6).
+    Loads the configured segmentation model once at startup with strict=True
+    and model.eval(), verifying expected parameter count per architecture.
     """
-    global _MODEL
+    global _MODEL, _MODEL_ARCH
     ckpt_path = resolve_checkpoint_path(checkpoint_path)
     if not ckpt_path.is_file():
         _MODEL = None
+        _MODEL_ARCH = None
         if require_exists:
             raise FileNotFoundError(
                 f"Berkas checkpoint model tidak ditemukan: '{ckpt_path.name}'. "
@@ -110,16 +120,21 @@ def load_segmentation_model(
         )
         return None
 
+    arch = settings.model_arch.strip().lower()
     t0 = time.perf_counter()
-    model = ResNet34UNet(in_channels=3, out_channels=1, pretrained=False)
-    param_info = model.count_parameters()
+    model = build_segmentation_model(arch, pretrained=False)
+    param_info = count_model_parameters(model)
     total_params = param_info["total_parameters"]
-    if total_params != EXPECTED_RESNET34_UNET_PARAMS:
+    if arch == "resnet34_unet" and total_params != EXPECTED_RESNET34_UNET_PARAMS:
         raise RuntimeError(
             f"Jumlah parameter model ({total_params}) tidak sesuai dengan Bab 3.6 ({EXPECTED_RESNET34_UNET_PARAMS})."
         )
+    if arch == "resnext50_unet" and not (31_500_000 <= total_params <= 32_500_000):
+        raise RuntimeError(
+            f"Jumlah parameter model resnext50_unet tidak wajar: {total_params}."
+        )
 
-    ckpt = torch.load(ckpt_path, map_location=_MODEL_DEVICE, weights_only=False)
+    ckpt = torch.load(ckpt_path, map_location=_MODEL_DEVICE, weights_only=True)
     state_dict = (
         ckpt["model_state_dict"]
         if isinstance(ckpt, dict) and "model_state_dict" in ckpt
@@ -131,17 +146,18 @@ def load_segmentation_model(
 
     load_ms = (time.perf_counter() - t0) * 1000.0
     logger.info(
-        "Model ResNet34UNet berhasil dimuat dari %s dalam %.1f ms | total_parameters=%d (terverifikasi == %d)",
+        "Model %s berhasil dimuat dari %s dalam %.1f ms | total_parameters=%d",
+        arch,
         ckpt_path,
         load_ms,
         total_params,
-        EXPECTED_RESNET34_UNET_PARAMS,
     )
     _MODEL = model
+    _MODEL_ARCH = arch
     return _MODEL
 
 
-def get_loaded_model() -> ResNet34UNet | None:
+def get_loaded_model() -> nn.Module | None:
     return _MODEL
 
 
@@ -167,6 +183,7 @@ def preprocess_image_bytes(
         raise ValueError(
             f"Mode normalisasi tidak dikenal: '{norm_mode}'. Gunakan 'zero_one' atau 'imagenet'."
         )
+    Image.MAX_IMAGE_PIXELS = settings.max_image_pixels
     with Image.open(io.BytesIO(image_bytes)) as raw_img:
         oriented = ImageOps.exif_transpose(raw_img)
         rgb_img = oriented.convert("RGB")
@@ -194,11 +211,21 @@ def run_model_segmentation(image_bytes: bytes) -> tuple[int, bytes]:
         )
 
     t0 = time.perf_counter()
-    input_tensor = preprocess_image_bytes(image_bytes)
+    input_tensor = preprocess_image_bytes(image_bytes).to(_MODEL_DEVICE)
     threshold = settings.model_binary_threshold
     with torch.no_grad():
-        logits = _MODEL(input_tensor.to(_MODEL_DEVICE))
-        probs = torch.sigmoid(logits)
+        probs = torch.sigmoid(_MODEL(input_tensor))
+        if settings.model_use_tta:
+            flipped = torch.flip(input_tensor, dims=[3])
+            probs_flip = torch.flip(torch.sigmoid(_MODEL(flipped)), dims=[3])
+            probs = 0.5 * (probs + probs_flip)
+        if probs.shape[-2:] != (CANONICAL_MASK_SIZE, CANONICAL_MASK_SIZE):
+            probs = F.interpolate(
+                probs,
+                size=(CANONICAL_MASK_SIZE, CANONICAL_MASK_SIZE),
+                mode="bilinear",
+                align_corners=False,
+            )
         pred_bin = (probs >= threshold).squeeze(0).squeeze(0).cpu().numpy().astype(np.uint8)
 
     n_wound_px = int(np.count_nonzero(pred_bin))

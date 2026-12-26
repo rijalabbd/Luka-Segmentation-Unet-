@@ -1,3 +1,4 @@
+import argparse
 import asyncio
 import csv
 import json
@@ -132,6 +133,7 @@ async def run_part_b_timing(
     ac: AsyncClient,
     session_factory: async_sessionmaker[AsyncSession],
     image_map: dict[str, Path],
+    reps: int = N_REPS,
 ) -> None:
     await _reset_db(session_factory)
     r_p = await ac.post(
@@ -184,8 +186,8 @@ async def run_part_b_timing(
     for w_i in range(1, N_WARMUP + 1):
         await _timed_upload("warmup", first_id, w_i)
 
-    # 3. Benchmark hangat: 27 citra x 10 kali = 270 kali
-    for rep in range(1, N_REPS + 1):
+    # 3. Benchmark hangat: 27 citra x reps kali
+    for rep in range(1, reps + 1):
         for img_id in image_map:
             await _timed_upload("warm", img_id, rep)
 
@@ -216,29 +218,32 @@ async def run_part_b_timing(
     cold_e2e = float(cold_rows[0][4])
     cold_inf = float(cold_rows[0][5])
 
+    n_warm = len(warm_rows)
+    ident = get_model_identity()
     summary_md = f"""# Ringkasan Kecepatan Segmentasi SK-4 (Bagian B)
 
+- **Arsitektur**: `{ident.get("arch")}` (`input_size={ident.get("input_size")}`, `use_tta={ident.get("use_tta")}`, `normalization={ident.get("normalization")}`)
 - **Perangkat Inferensi**: CPU (`torch.cuda.is_available() == False`, `_MODEL_DEVICE = cpu`)
-- **Checkpoint**: `{get_model_identity().get("checkpoint_name")}` (`{get_model_identity().get("checkpoint_sha256_short")}`)
-- **Sampel Uji**: 27 citra uji LUTSeg `split_v2`, masing-masing diulang 10 kali (**270 pengukuran hangat**) setelah 1 *cold start* + 3 pemanasan yang dibuang.
-- **Status HTTP 201**: {len(warm_rows)} / 270
+- **Checkpoint**: `{ident.get("checkpoint_name")}` (`{ident.get("checkpoint_sha256_short")}`)
+- **Sampel Uji**: 27 citra uji LUTSeg `split_v2`, masing-masing diulang {reps} kali (**{n_warm} pengukuran hangat**) setelah 1 *cold start* + 3 pemanasan yang dibuang.
+- **Status HTTP 201**: {n_warm} / {27 * reps}
 
 ## Cold Start (Panggilan Pertama Kontainer Baru)
 
 | Metrik | Nilai (ms) | Catatan |
 |:--|:--:|:--|
 | End-to-end (`POST /visits`) | {cold_e2e:.2f} | Termasuk pemuatan bobot `.pth` ke RAM CPU, dekode citra, inferensi, simpan PNG, & insert PostgreSQL |
-| Inferensi model saja (`run_model_segmentation`) | {cold_inf:.2f} | Prapemrosesan `256x256` + forward pass PyTorch + encoding mask PNG |
+| Inferensi model saja (`run_model_segmentation`) | {cold_inf:.2f} | Prapemrosesan `{ident.get("input_size")}x{ident.get("input_size")}` (TTA={ident.get("use_tta")}) + proyeksi `256x256` + encoding mask PNG |
 
-## Panggilan Hangat (27 citra × 10 pengulangan = 270 observasi)
+## Panggilan Hangat (27 citra × {reps} pengulangan = {n_warm} observasi)
 
 | Metrik | Mean (ms) | Median (ms) | P95 (ms) | Min (ms) | Maks (ms) |
 |:--|--:|--:|--:|--:|--:|
 | **End-to-end endpoint (`POST /visits`)** | {s_e2e["mean"]:.2f} | {s_e2e["median"]:.2f} | {s_e2e["p95"]:.2f} | {s_e2e["min"]:.2f} | {s_e2e["max"]:.2f} |
 | **Inferensi model saja (`_LAST_INFERENCE_MS`)** | {s_inf["mean"]:.2f} | {s_inf["median"]:.2f} | {s_inf["p95"]:.2f} | {s_inf["min"]:.2f} | {s_inf["max"]:.2f} |
 
-- **Data mentah**: `ml/experiments/sk4/sk4_timing_raw.csv` (274 baris: 1 *cold start*, 3 *warmup*, 270 *warm*).
-- **Pembanding GPU**: **Tidak dijalankan** karena kontainer `woundai-backend` dan lingkungan Python host hanya memasang PyTorch CPU (`torch 2.15.0+cpu` / `2.14.0+cpu`, `cuda=False`).
+- **Data mentah**: `ml/experiments/sk4/sk4_timing_raw.csv` ({len(rows)} baris: 1 *cold start*, {N_WARMUP} *warmup*, {n_warm} *warm*).
+- **Pembanding GPU**: **Tidak dijalankan** karena kontainer `woundai-backend` dan lingkungan Python host hanya memasang PyTorch CPU (`cuda=False`).
 """
     (OUT_DIR / "sk4_timing_summary.md").write_text(summary_md, encoding="utf-8")
     await ac.delete("/api/v1/patients/RM-SK4T")
@@ -252,6 +257,7 @@ async def run_part_a_functional(
     await _reset_db(session_factory)
     results: list[dict[str, str]] = []
     orig_gemini_key = settings.gemini_api_key
+    orig_inferway_key = getattr(settings, "inferway_api_key", "")
 
     # F1: Daftar pasien baru dengan informed consent
     r_f1 = await ac.post(
@@ -548,9 +554,11 @@ async def run_part_a_functional(
         }
     )
 
-    # F12: Gemini gagal (kunci kosong) -> fallback, kunjungan tetap tersimpan
+    # F12: LLM gagal (semua kunci kosong) -> fallback, kunjungan tetap tersimpan
     try:
         settings.gemini_api_key = ""
+        if hasattr(settings, "inferway_api_key"):
+            settings.inferway_api_key = ""
         r_f12_b = await ac.post(
             "/api/v1/patients/RM-SK411/visits",
             data={"visit_date": "2026-10-01", "distance_confirmed": "true"},
@@ -574,15 +582,17 @@ async def run_part_a_functional(
         results.append(
             {
                 "id": "F12",
-                "langkah": "Gemini gagal (kunci kosong) -> fallback, kunjungan tetap tersimpan",
+                "langkah": "LLM gagal (kunci kosong) -> fallback, kunjungan tetap tersimpan",
                 "hasil_diharapkan": "HTTP 200, status=final, narrative_source=template_fallback",
                 "hasil_aktual": f"HTTP {r_f12_c2.status_code}, status={f12_v.get('status')}, source={f12_v.get('narrative_source')}",
                 "status": "LULUS" if f12_ok else "GAGAL",
-                "bukti": f"POST /visits/{f12_v.get('id')}/confirm (GEMINI_API_KEY kosong)",
+                "bukti": f"POST /visits/{f12_v.get('id')}/confirm (semua kunci LLM kosong)",
             }
         )
     finally:
         settings.gemini_api_key = orig_gemini_key
+        if hasattr(settings, "inferway_api_key"):
+            settings.inferway_api_key = orig_inferway_key
         await ac.delete("/api/v1/patients/RM-SK411")
 
     with (OUT_DIR / "sk4_functional.csv").open("w", newline="", encoding="utf-8") as f:
@@ -682,6 +692,11 @@ async def run_part_c_gemini() -> None:
 
 
 async def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--reps", type=int, default=N_REPS)
+    parser.add_argument("--skip-part-c", action="store_true")
+    args = parser.parse_args()
+
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     if TEMP_STORAGE.exists():
         shutil.rmtree(TEMP_STORAGE)
@@ -702,10 +717,11 @@ async def main() -> None:
 
     try:
         async with AsyncClient(transport=transport, base_url="http://sk4-local") as ac:
-            await run_part_b_timing(ac, session_factory, image_map)
+            await run_part_b_timing(ac, session_factory, image_map, reps=args.reps)
             func_res = await run_part_a_functional(ac, session_factory, image_map)
             print("PART_A_SUMMARY=", [(r["id"], r["status"]) for r in func_res])
-        await run_part_c_gemini()
+        if not args.skip_part_c:
+            await run_part_c_gemini()
     finally:
         await _reset_db(session_factory)
         app.dependency_overrides.clear()

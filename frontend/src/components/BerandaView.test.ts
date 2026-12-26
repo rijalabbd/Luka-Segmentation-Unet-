@@ -59,19 +59,13 @@ describe('BerandaView (H1)', () => {
     }
   })
 
-  it('(a) memiliki tepat satu h1, header menyamai H2-H5, dan CTA menuju /pemeriksaan', async () => {
+  it('(a) memiliki tepat satu h1, tidak menduplikasi navbar, dan CTA menuju /pemeriksaan', async () => {
     const { wrapper } = await mountH1()
 
     const headings = wrapper.findAll('h1')
     expect(headings).toHaveLength(1)
     expect(headings[0]?.text()).toBe('Pantau perubahan luka dari kunjungan ke kunjungan.')
-
-    const navLinks = wrapper.findAll('.topnav a')
-    expect(navLinks.map((a) => a.text())).toEqual(['Beranda', 'Pemeriksaan'])
-    expect(navLinks[0]?.attributes('aria-current')).toBe('page')
-    expect(navLinks[1]?.attributes('href')).toBe('/pemeriksaan')
-    expect(wrapper.find('.server-pill').text()).toContain('Server terhubung')
-    expect(wrapper.find('.topbar a.btn').exists()).toBe(false)
+    expect(wrapper.find('header.topbar').exists()).toBe(false)
 
     const ctaLinks = wrapper
       .findAll('main a.btn')
@@ -80,14 +74,6 @@ describe('BerandaView (H1)', () => {
       { text: 'Mulai pemeriksaan →', href: '/pemeriksaan' },
       { text: 'Mulai pemeriksaan', href: '/pemeriksaan' },
     ])
-  })
-
-  it('indikator server di header memperbarui status ketika server tidak terhubung', async () => {
-    mocks.checkServerHealth.mockRejectedValueOnce(new Error('offline'))
-    const { wrapper } = await mountH1()
-
-    expect(wrapper.find('.server-pill.offline').exists()).toBe(true)
-    expect(wrapper.find('.server-pill').text()).toContain('Server tidak terhubung')
   })
 
   it('(b) seluruh teks termasuk 4 slide HeroFlow bebas istilah terlarang dan disclaimer diagnosis tetap terbatasi', async () => {
@@ -145,6 +131,42 @@ describe('BerandaView (H1)', () => {
     expect(toggle.text()).toContain('Putar')
 
     expect(wrapper.find('.hf-caption').text()).toBe('Contoh tampilan · bukan data pasien')
+  })
+
+  it('memiliki latar geometris Kemenkes dinamis, floating chip, dan dock di luar .hf-card', async () => {
+    const { wrapper } = await mountH1()
+
+    const stageWrap = wrapper.find('.hero-stage-wrap')
+    expect(stageWrap.exists()).toBe(true)
+    expect(stageWrap.classes()).toContain('is-slide-0')
+    expect(wrapper.find('.hero-telemetry-svg').exists()).toBe(true)
+    expect(stageWrap.findAll('.hero-orb')).toHaveLength(2)
+    expect(stageWrap.find('.h1-gel-cell-svg').exists()).toBe(true)
+    expect(stageWrap.find('.h1-lens-cluster-svg').exists()).toBe(true)
+    expect(stageWrap.findAll('.hero-shape')).toHaveLength(3)
+    expect(stageWrap.find('.hero-shape-pill').exists()).toBe(true)
+    expect(stageWrap.find('.hero-shape-plus').exists()).toBe(true)
+    expect(stageWrap.find('.hero-shape-arc').exists()).toBe(true)
+
+    const guideShapes = wrapper.findAll('.guide-shape')
+    expect(guideShapes).toHaveLength(2)
+    expect(guideShapes.every((el) => el.attributes('aria-hidden') === 'true')).toBe(true)
+
+    const card = wrapper.find('.hf-card')
+    const dock = wrapper.find('.hf-dock')
+    const chip = wrapper.find('.hf-float-chip')
+    expect(card.exists()).toBe(true)
+    expect(dock.exists()).toBe(true)
+    expect(chip.exists()).toBe(true)
+    expect(card.find('.hf-dock').exists()).toBe(false)
+    expect(card.find('.hf-float-chip').exists()).toBe(false)
+    expect(dock.findAll('.hf-step-btn')).toHaveLength(4)
+    expect(chip.text()).toBe('Tahap 1/4 · Bayangan awal aktif')
+
+    await dock.findAll('.hf-step-btn')[2]?.trigger('click')
+    await flushPromises()
+    expect(stageWrap.classes()).toContain('is-slide-2')
+    expect(chip.text()).toBe('Tahap 3/4 · Terukur mengecil 30%')
   })
 
   it('(e) bagian privasi menyebut penyimpanan lokal serta pengiriman angka ke Gemini tanpa foto atau identitas', async () => {

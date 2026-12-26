@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.config import settings
 from app.core.database import Base
+from app.core.rate_limit import reset_rate_limiter
 import app.models  # noqa: F401
 
 _test_db_initialized = False
@@ -47,6 +48,14 @@ async def ensure_test_database() -> None:
 
 
 @pytest.fixture(autouse=True)
+def _isolate_llm_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "llm_primary_provider", "gemini")
+    monkeypatch.setattr(settings, "inferway_api_key", "")
+    monkeypatch.setattr(settings, "gemini_prompt_version", "v1")
+
+
+@pytest.fixture(autouse=True)
 async def _setup_isolated_test_db() -> None:
+    reset_rate_limiter()
     await ensure_test_database()
 

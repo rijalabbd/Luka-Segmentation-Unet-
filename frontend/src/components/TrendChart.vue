@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { VisitRecord } from '@/types/patient'
 import { formatDateID } from '@/utils/formatters'
-import { computeTrendChartModel, type ChartPoint, type ChartSeries } from '@/utils/trendChart'
+import { computeTrendChartModel, formatPlainChange, type ChartPoint, type ChartSeries } from '@/utils/trendChart'
 
 interface Props {
   visits: VisitRecord[]
@@ -63,14 +63,6 @@ function formatPointLabel(p: ChartPoint): string {
   return `${rounded > 0 ? '+' : '−'}${Math.abs(rounded)}%`
 }
 
-function formatPlainChange(p: ChartPoint): string {
-  if (p.visitNumber === 1) return 'Kunjungan pertama'
-  const pct = Math.round(Math.abs(p.pac))
-  if (p.pac > 0) return `Mengecil ${pct}%`
-  if (p.pac < 0) return `Membesar ${pct}%`
-  return 'Relatif sama (0%)'
-}
-
 function pointFill(series: ChartSeries, p: ChartPoint): string {
   if (series.id === 'relative' && model.value.mode === 'mixed_dual') return '#ffffff'
   if (
@@ -78,15 +70,15 @@ function pointFill(series: ChartSeries, p: ChartPoint): string {
     model.value.hasMixedMeasurementModes &&
     p.measureMode === 'calibrated'
   ) {
-    return '#eaf4f4'
+    return '#ebf2ee'
   }
   return '#ffffff'
 }
 
 function pointStroke(series: ChartSeries, p: ChartPoint): string {
-  if (series.id === 'calibrated') return '#2A6F73'
-  if (p.measureMode === 'calibrated') return '#2A6F73'
-  return '#0F2942'
+  if (series.id === 'calibrated') return '#2e5e54'
+  if (p.measureMode === 'calibrated') return '#2e5e54'
+  return '#23211e'
 }
 
 function showTip(_series: ChartSeries, p: ChartPoint) {
@@ -94,7 +86,7 @@ function showTip(_series: ChartSeries, p: ChartPoint) {
     x: p.x,
     y: p.y,
     title: `Kunjungan ${p.visitNumber} · ${formatDateID(p.visitDate)}`,
-    detail: formatPlainChange(p),
+    detail: formatPlainChange(p.pac, p.visitNumber, p.trendStatus),
     area: `Luas: ${p.areaText}`,
   }
 }
@@ -133,7 +125,7 @@ function hideTip() {
               :x2="model.plotRight"
               :y1="t.y"
               :y2="t.y"
-              :stroke="t.isZero ? '#94A3B8' : '#E2E8F0'"
+              :stroke="t.isZero ? '#b8afa0' : '#e5ddd0'"
               :stroke-width="t.isZero ? 1.5 : 1"
             />
             <text class="tk" :x="model.plotLeft - 8" :y="t.y + 4" text-anchor="end">
@@ -146,11 +138,13 @@ function hideTip() {
           <g v-for="s in model.series" :key="s.id">
             <polyline
               v-if="s.points.length >= 2"
+              class="trend-polyline"
               fill="none"
               :stroke="s.stroke"
               stroke-width="3"
               stroke-linejoin="round"
               stroke-linecap="round"
+              pathLength="100"
               :stroke-dasharray="s.dashed ? '6 5' : undefined"
               :points="s.polylinePoints"
             />
@@ -163,7 +157,7 @@ function hideTip() {
               :aria-label="
                 p.visitNumber === 1
                   ? `Kunjungan 1, titik awal, ${formatDateID(p.visitDate)}, luas ${p.areaText}`
-                  : `Kunjungan ${p.visitNumber}, ${formatDateID(p.visitDate)}: ${formatPlainChange(p)}, luas ${p.areaText}`
+                  : `Kunjungan ${p.visitNumber}, ${formatDateID(p.visitDate)}: ${formatPlainChange(p.pac, p.visitNumber, p.trendStatus)}, luas ${p.areaText}`
               "
               @mouseenter="showTip(s, p)"
               @mouseleave="hideTip"
@@ -232,24 +226,28 @@ function hideTip() {
 
 <style scoped>
 .card {
-  background: var(--surface);
+  background: #ffffff;
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 22px;
+  box-shadow:
+    0 6px 18px -12px rgba(35, 33, 30, 0.1);
 }
 .section {
   margin-top: 16px;
 }
 .sec-head {
-  padding: 16px 20px 0;
+  padding: 18px 22px 0;
 }
 .sec-head h2 {
   margin: 0;
   font-size: 16px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--navy);
 }
 .chart-wrap {
-  padding: 8px 6px 6px;
+  padding: 8px 10px 6px;
   position: relative;
   overflow: hidden;
   min-width: 0;
@@ -263,13 +261,25 @@ function hideTip() {
   max-width: 100%;
   height: auto;
 }
+.trend-polyline:not([stroke-dasharray]) {
+  stroke-dasharray: 100;
+  animation: h5-chart-draw 920ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes h5-chart-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
 .chart-wrap text {
   font-family: var(--sans);
   font-size: 12px;
   fill: var(--muted);
 }
 .chart-wrap .y-dir {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
 }
 .chart-wrap .y-dir.up {
@@ -280,15 +290,15 @@ function hideTip() {
 }
 .chart-wrap .tk {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
 }
 .chart-wrap .xl {
   fill: var(--text);
-  font-weight: 650;
+  font-weight: 600;
 }
 .chart-wrap .xd {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
 }
 .chart-wrap .vl {
   font-family: var(--mono);
@@ -320,7 +330,7 @@ function hideTip() {
   line-height: 1.45;
   padding: 8px 10px;
   border-radius: 6px;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+  box-shadow: 0 6px 18px rgba(35, 33, 30, 0.2);
   white-space: nowrap;
 }
 .chart-notes {
@@ -334,11 +344,19 @@ function hideTip() {
   color: var(--muted);
 }
 @media (max-width: 760px) {
+  .card {
+    border-radius: 18px;
+  }
   .sec-head {
     padding: 14px 16px 0;
   }
   .chart-notes {
     padding: 0 16px 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trend-polyline:not([stroke-dasharray]) {
+    animation: none;
   }
 }
 </style>

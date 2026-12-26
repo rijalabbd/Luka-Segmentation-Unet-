@@ -10,24 +10,39 @@ interface FlowStep {
   short: string
   title: string
   sub: string
+  chip: string
 }
 
 const STEP_MS = 4600
 
 const STEPS: FlowStep[] = [
-  { num: '01', short: '1 · Foto', title: 'Foto luka', sub: 'Kamera langsung atau galeri' },
+  {
+    num: '01',
+    short: '1 · Foto',
+    title: 'Foto luka',
+    sub: 'Kamera langsung atau galeri',
+    chip: 'Tahap 1/4 · Bayangan awal aktif',
+  },
   {
     num: '02',
     short: '2 · Tandai',
     title: 'Penandaan area',
     sub: 'Deteksi otomatis + penggaris opsional',
+    chip: 'Tahap 2/4 · Area luka ditandai',
   },
-  { num: '03', short: '3 · Bandingkan', title: 'Bandingkan luas', sub: 'Awal dibanding sekarang' },
+  {
+    num: '03',
+    short: '3 · Bandingkan',
+    title: 'Bandingkan luas',
+    sub: 'Awal dibanding sekarang',
+    chip: 'Tahap 3/4 · Terukur mengecil 30%',
+  },
   {
     num: '04',
     short: '4 · Ringkasan',
     title: 'Ringkasan dua audiens',
     sub: 'Untuk tenaga kesehatan & pasien',
+    chip: 'Tahap 4/4 · 2 ringkasan siap ditinjau',
   },
 ]
 
@@ -113,6 +128,8 @@ const stepRefs = ref<HTMLButtonElement[]>([])
 let timer: ReturnType<typeof setTimeout> | null = null
 let reducedMq: MediaQueryList | null = null
 
+const emit = defineEmits<{ (e: 'step-change', index: number): void }>()
+
 const currentStep = computed(() => STEPS[activeIdx.value] ?? STEPS[0]!)
 const isRunning = computed(() => !userPaused.value && !hoverPaused.value && !motionReduced.value)
 
@@ -136,6 +153,7 @@ function goTo(index: number, fromUser = true) {
   const safe = ((index % STEPS.length) + STEPS.length) % STEPS.length
   activeIdx.value = safe
   stepKey.value++
+  emit('step-change', safe)
   if (fromUser) {
     userNavigated.value = true
   }
@@ -220,25 +238,35 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="hf-shell">
-    <div class="hf-backdrop" aria-hidden="true"></div>
-    <div
-      class="hf-card"
-      :class="{ 'is-paused': !isRunning }"
-      :style="{ '--step-ms': `${STEP_MS}ms` }"
-      role="region"
-      aria-roledescription="carousel"
-      aria-label="Pratinjau alur satu kunjungan WoundAI"
-      @mouseenter="onMouseEnter"
-      @mouseleave="onMouseLeave"
-      @focusin="onFocusIn"
-      @focusout="onFocusOut"
-    >
+  <div
+    class="hf-shell"
+    :class="{ 'is-paused': !isRunning }"
+    :style="{ '--step-ms': `${STEP_MS}ms` }"
+    role="region"
+    aria-roledescription="carousel"
+    aria-label="Pratinjau alur satu kunjungan WoundAI"
+    @mouseenter="onMouseEnter"
+    @mouseleave="onMouseLeave"
+    @focusin="onFocusIn"
+    @focusout="onFocusOut"
+  >
+    <!-- Floating frosted-glass status chip (sibling di luar .hf-card) -->
+    <div class="hf-float-chip" aria-hidden="true">
+      <span class="hf-float-dot"></span>
+      <Transition name="hf-chip-swap" mode="out-in">
+        <span :key="activeIdx" class="hf-float-text">{{ currentStep.chip }}</span>
+      </Transition>
+    </div>
+
+    <div class="hf-card">
       <div class="hf-head">
-        <div class="hf-head-copy">
-          <div class="hf-title">Alur satu kunjungan</div>
-          <div class="hf-sub">Dari foto luka sampai ringkasan perkembangan</div>
-        </div>
+        <Transition name="hf-chip-swap" mode="out-in">
+          <div :key="activeIdx" class="hf-slide-head">
+            <span class="hf-num" aria-hidden="true">{{ currentStep.num }}</span>
+            <span class="hf-slide-title">{{ currentStep.title }}</span>
+            <span class="hf-slide-sub">· {{ currentStep.sub }}</span>
+          </div>
+        </Transition>
         <button
           type="button"
           class="hf-toggle"
@@ -278,82 +306,164 @@ onBeforeUnmount(() => {
             class="hf-slide"
             :aria-live="userNavigated ? 'polite' : 'off'"
           >
-            <div class="hf-slide-head">
-              <span class="hf-num" aria-hidden="true">{{ currentStep.num }}</span>
-              <span class="hf-slide-title">{{ currentStep.title }}</span>
-              <span class="hf-slide-sub">{{ currentStep.sub }}</span>
-            </div>
-
             <!-- Slide 1: Foto luka + bayangan awal -->
-            <div
-              v-if="activeIdx === 0"
-              class="hf-viewport"
-              role="img"
-              aria-label="Ilustrasi kamera langsung dengan garis bantu bayangan foto awal"
-            >
-              <svg class="hf-svg" viewBox="0 0 320 164" preserveAspectRatio="xMidYMid meet">
-                <ellipse cx="160" cy="82" rx="108" ry="60" fill="#e6c8b2" opacity="0.55" />
-                <ellipse cx="160" cy="82" rx="44" ry="26" fill="#9b5f4f" opacity="0.45" />
-                <path
-                  d="M122 81c3-13 21-21 41-19 20 2 35 12 33 24-2 13-22 21-42 19-20-2-35-11-32-24Z"
-                  fill="#7c2f2d"
-                  stroke="#5d1f1e"
-                  stroke-width="1.5"
-                />
-                <g class="hf-ghost-ring">
+            <div v-if="activeIdx === 0" class="hf-split">
+              <div
+                class="hf-viewport"
+                role="img"
+                aria-label="Ilustrasi kamera langsung dengan garis bantu bayangan foto awal"
+              >
+                <svg class="hf-svg" viewBox="0 0 320 164" preserveAspectRatio="xMidYMid meet">
+                  <defs>
+                    <radialGradient id="hf1-halo-grad" cx="50%" cy="50%" r="55%">
+                      <stop offset="0%" stop-color="#f3dccb" stop-opacity="0.72" />
+                      <stop offset="70%" stop-color="#dfb89e" stop-opacity="0.35" />
+                      <stop offset="100%" stop-color="#c39d83" stop-opacity="0" />
+                    </radialGradient>
+                    <linearGradient id="hf1-wound-grad" x1="20%" y1="15%" x2="85%" y2="85%">
+                      <stop offset="0%" stop-color="#963d39" />
+                      <stop offset="55%" stop-color="#7c2f2d" />
+                      <stop offset="100%" stop-color="#5d1f1e" />
+                    </linearGradient>
+                  </defs>
+
+                  <!-- Soft clinical skin tone halo -->
+                  <ellipse cx="160" cy="82" rx="122" ry="66" fill="url(#hf1-halo-grad)" />
+                  <!-- Periwound border shadow -->
+                  <ellipse cx="160" cy="83" rx="58" ry="34" fill="#9b5f4f" opacity="0.28" />
+
+                  <!-- Fine viewfinder calibration grid + millimeter edge ticks -->
+                  <g stroke="#ffffff" stroke-opacity="0.2" stroke-width="0.6">
+                    <line x1="80" y1="0" x2="80" y2="164" />
+                    <line x1="160" y1="0" x2="160" y2="164" />
+                    <line x1="240" y1="0" x2="240" y2="164" />
+                    <line x1="0" y1="42" x2="320" y2="42" />
+                    <line x1="0" y1="82" x2="320" y2="82" />
+                    <line x1="0" y1="122" x2="320" y2="122" />
+                  </g>
+                  <g stroke="#ffffff" stroke-opacity="0.36" stroke-width="0.8">
+                    <path d="M120 6v4M130 6v3M140 6v4M150 6v3M160 5v6M170 6v3M180 6v4M190 6v3M200 6v4" />
+                    <path d="M120 154v4M130 155v3M140 154v4M150 155v3M160 153v6M170 155v3M180 154v4M190 155v3M200 154v4" />
+                  </g>
+
+                  <!-- Organic asymmetric wound contour -->
                   <path
-                    d="M122 81c3-13 21-21 41-19 20 2 35 12 33 24-2 13-22 21-42 19-20-2-35-11-32-24Z"
-                    fill="none"
-                    stroke="#ffffff"
-                    stroke-width="2.2"
-                    stroke-dasharray="5 4"
-                    opacity="0.92"
+                    d="M126 79c4-15 19-23 36-21 15 1 28 7 33 17 4 9 0 21-11 26-12 6-30 6-43 1-11-5-18-13-15-23Z"
+                    fill="url(#hf1-wound-grad)"
+                    stroke="#511817"
+                    stroke-width="1.4"
                   />
-                  <line x1="153" y1="82" x2="167" y2="82" stroke="#ffffff" stroke-width="1.4" opacity="0.9" />
-                  <line x1="160" y1="75" x2="160" y2="89" stroke="#ffffff" stroke-width="1.4" opacity="0.9" />
-                </g>
-              </svg>
-              <span class="hf-corner tl" aria-hidden="true"></span>
-              <span class="hf-corner tr" aria-hidden="true"></span>
-              <span class="hf-corner bl" aria-hidden="true"></span>
-              <span class="hf-corner br" aria-hidden="true"></span>
-              <span class="hf-pill-tag hf-pill-bottom">
-                Kamera langsung · jarak &amp; sudut konsisten
-              </span>
+                  <ellipse cx="148" cy="73" rx="11" ry="4.5" fill="#ffffff" opacity="0.14" />
+
+                  <!-- Organic white dashed K1 baseline ghost ring (larger outline) -->
+                  <g class="hf-ghost-ring">
+                    <path
+                      d="M120 79c5-18 23-27 42-25 18 2 33 9 38 20 5 11 0 25-13 31-14 7-35 7-50 1-13-6-20-16-17-27Z"
+                      fill="none"
+                      stroke="#ffffff"
+                      stroke-width="2.1"
+                      stroke-dasharray="5 4"
+                      opacity="0.94"
+                    />
+                    <line x1="153" y1="82" x2="167" y2="82" stroke="#ffffff" stroke-width="1.4" opacity="0.92" />
+                    <line x1="160" y1="75" x2="160" y2="89" stroke="#ffffff" stroke-width="1.4" opacity="0.92" />
+                  </g>
+                </svg>
+                <span class="hf-hud-badge">90° · sejajar</span>
+                <span class="hf-corner tl" aria-hidden="true"></span>
+                <span class="hf-corner tr" aria-hidden="true"></span>
+                <span class="hf-corner bl" aria-hidden="true"></span>
+                <span class="hf-corner br" aria-hidden="true"></span>
+                <span class="hf-pill-tag hf-pill-bottom">
+                  Kamera langsung · jarak &amp; sudut konsisten
+                </span>
+              </div>
+
+              <div class="hf-side-copy">
+                <div class="hf-side-title">Panduan posisi konsisten</div>
+                <p>
+                  Bayangan foto kunjungan pertama membantu menyamakan jarak dan sudut kamera.
+                </p>
+                <span class="hf-side-tag">Kamera langsung atau unggah galeri</span>
+              </div>
             </div>
 
             <!-- Slide 2: Penandaan area + penggaris opsional -->
-            <div
-              v-else-if="activeIdx === 1"
-              class="hf-viewport"
-              role="img"
-              aria-label="Ilustrasi pemindaian penandaan area luka dan skala penggaris opsional"
-            >
-              <svg class="hf-svg" viewBox="0 0 320 164" preserveAspectRatio="xMidYMid meet">
-                <ellipse cx="160" cy="82" rx="108" ry="60" fill="#e6c8b2" opacity="0.55" />
-                <ellipse cx="160" cy="82" rx="44" ry="26" fill="#9b5f4f" opacity="0.45" />
-                <path
-                  d="M122 81c3-13 21-21 41-19 20 2 35 12 33 24-2 13-22 21-42 19-20-2-35-11-32-24Z"
-                  fill="#7c2f2d"
-                />
-                <g class="hf-mask-reveal">
+            <div v-else-if="activeIdx === 1" class="hf-split">
+              <div
+                class="hf-viewport"
+                role="img"
+                aria-label="Ilustrasi pemindaian penandaan area luka dan skala penggaris opsional"
+              >
+                <svg class="hf-svg" viewBox="0 0 320 164" preserveAspectRatio="xMidYMid meet">
+                  <defs>
+                    <radialGradient id="hf2-halo-grad" cx="50%" cy="50%" r="55%">
+                      <stop offset="0%" stop-color="#f3dccb" stop-opacity="0.72" />
+                      <stop offset="70%" stop-color="#dfb89e" stop-opacity="0.35" />
+                      <stop offset="100%" stop-color="#c39d83" stop-opacity="0" />
+                    </radialGradient>
+                    <linearGradient id="hf2-wound-grad" x1="20%" y1="15%" x2="85%" y2="85%">
+                      <stop offset="0%" stop-color="#963d39" />
+                      <stop offset="55%" stop-color="#7c2f2d" />
+                      <stop offset="100%" stop-color="#5d1f1e" />
+                    </linearGradient>
+                  </defs>
+
+                  <ellipse cx="160" cy="82" rx="122" ry="66" fill="url(#hf2-halo-grad)" />
+                  <ellipse cx="160" cy="83" rx="58" ry="34" fill="#9b5f4f" opacity="0.28" />
+
+                  <g stroke="#ffffff" stroke-opacity="0.18" stroke-width="0.6">
+                    <line x1="80" y1="0" x2="80" y2="164" />
+                    <line x1="160" y1="0" x2="160" y2="164" />
+                    <line x1="240" y1="0" x2="240" y2="164" />
+                    <line x1="0" y1="42" x2="320" y2="42" />
+                    <line x1="0" y1="82" x2="320" y2="82" />
+                    <line x1="0" y1="122" x2="320" y2="122" />
+                  </g>
+
+                  <!-- Organic ulcer contour -->
                   <path
-                    d="M122 81c3-13 21-21 41-19 20 2 35 12 33 24-2 13-22 21-42 19-20-2-35-11-32-24Z"
-                    fill="#16a34a"
-                    fill-opacity="0.38"
-                    stroke="#15803d"
-                    stroke-width="2.5"
+                    d="M126 79c4-15 19-23 36-21 15 1 28 7 33 17 4 9 0 21-11 26-12 6-30 6-43 1-11-5-18-13-15-23Z"
+                    fill="url(#hf2-wound-grad)"
                   />
-                  <line x1="204" y1="114" x2="272" y2="114" stroke="#ffffff" stroke-width="2" />
-                  <line x1="204" y1="109" x2="204" y2="119" stroke="#ffffff" stroke-width="2" />
-                  <line x1="238" y1="111" x2="238" y2="117" stroke="#ffffff" stroke-width="1.6" />
-                  <line x1="272" y1="109" x2="272" y2="119" stroke="#ffffff" stroke-width="2" />
-                </g>
-              </svg>
-              <div class="hf-scan-beam" aria-hidden="true"></div>
-              <span class="hf-pill-tag hf-pill-bottom hf-pill-teal">
-                Area luka ditandai · cm² opsional
-              </span>
+
+                  <!-- Precision marked area contour + anchor dots + millimeter ruler scale -->
+                  <g class="hf-mask-reveal">
+                    <path
+                      d="M126 79c4-15 19-23 36-21 15 1 28 7 33 17 4 9 0 21-11 26-12 6-30 6-43 1-11-5-18-13-15-23Z"
+                      fill="#528579"
+                      fill-opacity="0.36"
+                      stroke="#2e5e54"
+                      stroke-width="2.2"
+                    />
+                    <circle cx="126" cy="79" r="2.6" fill="#ffffff" stroke="#2e5e54" stroke-width="1.2" />
+                    <circle cx="162" cy="58" r="2.6" fill="#ffffff" stroke="#2e5e54" stroke-width="1.2" />
+                    <circle cx="195" cy="75" r="2.6" fill="#ffffff" stroke="#2e5e54" stroke-width="1.2" />
+                    <circle cx="184" cy="101" r="2.6" fill="#ffffff" stroke="#2e5e54" stroke-width="1.2" />
+
+                    <line x1="208" y1="114" x2="274" y2="114" stroke="#ffffff" stroke-width="2" stroke-linecap="round" />
+                    <line x1="208" y1="108" x2="208" y2="120" stroke="#ffffff" stroke-width="2" />
+                    <line x1="224.5" y1="111" x2="224.5" y2="117" stroke="#ffffff" stroke-width="1.4" />
+                    <line x1="241" y1="109" x2="241" y2="119" stroke="#ffffff" stroke-width="1.6" />
+                    <line x1="257.5" y1="111" x2="257.5" y2="117" stroke="#ffffff" stroke-width="1.4" />
+                    <line x1="274" y1="108" x2="274" y2="120" stroke="#ffffff" stroke-width="2" />
+                  </g>
+                </svg>
+                <span class="hf-hud-badge is-right">Skala 2 cm · opsional</span>
+                <div class="hf-scan-beam" aria-hidden="true"></div>
+                <span class="hf-pill-tag hf-pill-bottom hf-pill-teal">
+                  Area luka ditandai · cm² opsional
+                </span>
+              </div>
+
+              <div class="hf-side-copy">
+                <div class="hf-side-title">Area ditandai otomatis</div>
+                <p>
+                  Sistem menandai batas area luka untuk dihitung luasnya. Skala cm² muncul bila
+                  penggaris dikalibrasi.
+                </p>
+                <span class="hf-side-tag">Tinjau &amp; konfirmasi sebelum disimpan</span>
+              </div>
             </div>
 
             <!-- Slide 3: Bandingkan luas (komponen H4/H5 asli) -->
@@ -399,7 +509,10 @@ onBeforeUnmount(() => {
           </div>
         </Transition>
       </div>
+    </div>
 
+    <!-- Floating frosted-glass pill dock (sibling di luar .hf-card) -->
+    <div class="hf-dock">
       <div class="hf-stepper" role="group" aria-label="Pilih langkah pratinjau">
         <button
           v-for="(st, i) in STEPS"
@@ -418,10 +531,10 @@ onBeforeUnmount(() => {
           <span class="hf-step-label">{{ st.short }}</span>
         </button>
       </div>
+    </div>
 
-      <div class="hf-foot">
-        <span class="hf-caption">Contoh tampilan · bukan data pasien</span>
-      </div>
+    <div class="hf-foot">
+      <span class="hf-caption">Contoh tampilan · bukan data pasien</span>
     </div>
   </div>
 </template>
@@ -431,54 +544,85 @@ onBeforeUnmount(() => {
   position: relative;
   width: 100%;
   min-width: 0;
-  padding: 0 8px 8px 0;
 }
 
-.hf-backdrop {
+/* Floating status chip (sibling di atas .hf-card, bukan nested card) */
+.hf-float-chip {
   position: absolute;
-  inset: 10px 0 0 10px;
-  background: var(--teal-soft);
-  border-radius: var(--radius-lg);
-  z-index: 0;
+  top: -18px;
+  left: 24px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 9px;
+  border-radius: 999px;
+  background: #fdfbf7;
+  box-shadow:
+    0 6px 18px -8px rgba(35, 33, 30, 0.14),
+    0 0 0 1px #e5ddd0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--navy);
+  line-height: 1.25;
+  max-width: calc(100% - 48px);
 }
 
+.hf-float-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--teal);
+  box-shadow: 0 0 0 3px var(--teal-soft);
+  flex: none;
+}
+
+.hf-float-text {
+  display: inline-block;
+  min-width: 0;
+}
+
+.hf-chip-swap-enter-active,
+.hf-chip-swap-leave-active {
+  transition:
+    opacity 180ms ease,
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hf-chip-swap-enter-from {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.hf-chip-swap-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+/* Main card */
 .hf-card {
   position: relative;
   z-index: 1;
   width: 100%;
   min-width: 0;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 14px 34px rgba(15, 41, 66, 0.08);
-  padding: 18px 20px 14px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid #e5ddd0;
+  border-radius: 22px;
+  box-shadow:
+    0 14px 36px -18px rgba(35, 33, 30, 0.12),
+    0 1px 4px rgba(35, 33, 30, 0.04);
+  padding: 20px 22px 32px;
 }
 
 .hf-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--border);
-}
-
-.hf-head-copy {
-  min-width: 0;
-}
-
-.hf-title {
-  font-size: 14.5px;
-  font-weight: 650;
-  color: var(--navy);
-  line-height: 1.3;
-}
-
-.hf-sub {
-  font-size: 12.5px;
-  color: var(--text-muted);
-  margin-top: 2px;
-  line-height: 1.4;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e5ddd0;
 }
 
 .hf-toggle {
@@ -488,10 +632,10 @@ onBeforeUnmount(() => {
   gap: 6px;
   min-height: 44px;
   min-width: 44px;
-  padding: 0 12px;
-  background: var(--bg);
+  padding: 0 14px;
+  background: #faf7f2;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 999px;
   color: var(--navy);
   font-family: inherit;
   font-size: 12.5px;
@@ -512,7 +656,7 @@ onBeforeUnmount(() => {
 
 .hf-stage {
   margin-top: 12px;
-  min-height: 224px;
+  min-height: 176px;
   overflow: hidden;
   min-width: 0;
 }
@@ -541,30 +685,94 @@ onBeforeUnmount(() => {
 }
 
 .hf-slide-title {
-  font-size: 15.5px;
-  font-weight: 650;
+  font-size: 16px;
+  font-weight: 700;
   color: var(--navy);
 }
 
 .hf-slide-sub {
   font-size: 12.5px;
   color: var(--text-muted);
-  margin-left: auto;
+}
+
+/* Split stage for Slides 1 & 2 */
+.hf-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+  min-width: 0;
 }
 
 .hf-viewport {
   position: relative;
   width: 100%;
-  height: 164px;
-  border-radius: var(--radius);
+  height: 176px;
+  border-radius: 14px;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 48%, #ebd2bf 0%, #d7b69f 72%, #c39d83 100%);
+  background: radial-gradient(circle at 50% 48%, #ebd2bf 0%, #d4b098 72%, #bf967c 100%);
 }
 
 .hf-svg {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.hf-hud-badge {
+  position: absolute;
+  top: 12px;
+  left: 26px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(35, 33, 30, 0.8);
+  color: #ffffff;
+  max-width: calc(100% - 52px);
+}
+
+.hf-hud-badge.is-right {
+  left: auto;
+  right: 14px;
+}
+
+.hf-side-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.hf-side-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--navy);
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+
+.hf-side-copy p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+
+.hf-side-tag {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--teal-soft);
+  color: var(--teal);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  max-width: 100%;
 }
 
 .hf-corner {
@@ -611,7 +819,7 @@ onBeforeUnmount(() => {
   font-weight: 600;
   line-height: 1.3;
   padding: 4px 10px;
-  border-radius: var(--radius-sm);
+  border-radius: 999px;
   color: var(--navy);
   background: rgba(255, 255, 255, 0.96);
   max-width: calc(100% - 48px);
@@ -640,7 +848,7 @@ onBeforeUnmount(() => {
     transform: translate(18px, -10px) scale(1.07);
   }
   100% {
-    opacity: 0.92;
+    opacity: 0.94;
     transform: translate(0, 0) scale(1);
   }
 }
@@ -663,9 +871,9 @@ onBeforeUnmount(() => {
   width: 34%;
   background: linear-gradient(
     90deg,
-    rgba(31, 99, 104, 0),
-    rgba(31, 99, 104, 0.32),
-    rgba(22, 163, 74, 0.72)
+    rgba(46, 94, 84, 0),
+    rgba(46, 94, 84, 0.28),
+    rgba(82, 133, 121, 0.64)
   );
   border-right: 2px solid #ffffff;
   pointer-events: none;
@@ -700,11 +908,10 @@ onBeforeUnmount(() => {
   }
 }
 
-/* Slide 3: Real H4/H5 components */
+/* Slide 3: Real H4/H5 components (airy translucent interior surface) */
 .hf-compare-panel {
-  background: var(--bg);
-  border-radius: var(--radius);
-  padding: 12px 14px;
+  background: transparent;
+  padding: 6px 4px 2px;
   min-width: 0;
 }
 
@@ -717,15 +924,15 @@ onBeforeUnmount(() => {
 
 .hf-compare-sentence {
   margin: 0;
-  font-size: 15px;
-  font-weight: 650;
+  font-size: 15.5px;
+  font-weight: 700;
   color: var(--navy);
   line-height: 1.35;
 }
 
 .hf-bars-reveal {
   width: 100%;
-  max-width: 560px;
+  max-width: 640px;
   min-width: 0;
   overflow-x: auto;
   animation: hf-bars-sweep 0.52s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
@@ -760,20 +967,24 @@ onBeforeUnmount(() => {
   }
 }
 
-/* Slide 4: Dual audience notes */
+/* Slide 4: Dual audience notes (side by side on desktop, hairline separator) */
 .hf-notes {
-  background: var(--bg);
-  border-radius: var(--radius);
-  padding: 4px 14px;
+  background: transparent;
+  padding: 6px 4px 2px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  min-width: 0;
 }
 
 .hf-note-item {
-  padding: 10px 0;
+  min-width: 0;
   animation: hf-note-slide 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .hf-note-item:nth-child(2) {
-  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  padding-left: 18px;
   animation-delay: 0.18s;
 }
 
@@ -781,7 +992,7 @@ onBeforeUnmount(() => {
   font-size: 12px;
   font-weight: 700;
   color: var(--teal);
-  margin-bottom: 3px;
+  margin-bottom: 4px;
 }
 
 .hf-note-role.is-patient {
@@ -790,8 +1001,8 @@ onBeforeUnmount(() => {
 
 .hf-note-item p {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 13.5px;
+  line-height: 1.55;
   color: var(--text-2);
 }
 
@@ -829,29 +1040,43 @@ onBeforeUnmount(() => {
   transform: translateX(-10px);
 }
 
-/* Stepper */
+/* Floating Warm Matte Pill Dock (sibling di luar .hf-card) */
+.hf-dock {
+  position: relative;
+  z-index: 3;
+  max-width: 660px;
+  margin: -24px auto 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(253, 251, 247, 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow:
+    0 10px 26px -12px rgba(35, 33, 30, 0.14),
+    0 0 0 1px #e5ddd0;
+}
+
 .hf-stepper {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 12px;
+  gap: 6px;
 }
 
 .hf-step-btn {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   min-height: 44px;
   min-width: 0;
   background: transparent;
   border: 0;
-  padding: 6px 4px;
+  padding: 6px 12px;
   text-align: left;
   font-family: inherit;
   cursor: pointer;
   color: var(--text-muted);
-  border-radius: var(--radius-sm);
+  border-radius: 999px;
   transition:
     color var(--dur),
     background-color var(--dur);
@@ -859,7 +1084,12 @@ onBeforeUnmount(() => {
 
 .hf-step-btn:hover {
   color: var(--navy);
-  background: var(--bg);
+  background: #f2ece2;
+}
+
+.hf-step-btn.on {
+  background: var(--teal-soft);
+  color: var(--navy);
 }
 
 .hf-step-track {
@@ -909,15 +1139,12 @@ onBeforeUnmount(() => {
 
 .hf-step-btn.on .hf-step-label {
   color: var(--navy);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .hf-foot {
-  margin-top: 6px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
-  display: flex;
-  justify-content: flex-end;
+  margin-top: 10px;
+  text-align: center;
 }
 
 .hf-caption {
@@ -925,26 +1152,56 @@ onBeforeUnmount(() => {
   color: var(--text-muted);
 }
 
-@media (max-width: 760px) {
-  .hf-shell {
-    padding: 0;
-  }
-  .hf-backdrop {
-    display: none;
+@media (max-width: 680px) {
+  .hf-float-chip {
+    position: static;
+    margin-bottom: 10px;
+    max-width: 100%;
   }
   .hf-card {
-    padding: 14px 14px 12px;
-    box-shadow: 0 8px 22px rgba(15, 41, 66, 0.06);
+    padding: 16px 14px 16px;
+    border-radius: 18px;
+    box-shadow: 0 10px 26px -14px rgba(35, 33, 30, 0.12);
   }
   .hf-slide-sub {
     display: none;
   }
   .hf-stage {
-    min-height: 218px;
+    min-height: 224px;
+  }
+  .hf-split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .hf-viewport {
+    height: 160px;
+  }
+  .hf-notes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 4px 14px;
+  }
+  .hf-note-item {
+    padding: 10px 0;
+  }
+  .hf-note-item:nth-child(2) {
+    border-left: 0;
+    padding-left: 0;
+    border-top: 1px solid var(--border);
+  }
+  .hf-dock {
+    margin: 10px 0 0;
+    max-width: none;
+    border-radius: 16px;
+    padding: 6px;
+  }
+  .hf-step-btn {
+    border-radius: 12px;
+    padding: 6px 8px;
   }
 }
 
-@media (max-width: 460px) {
+@media (max-width: 520px) {
   .hf-stepper {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
@@ -972,6 +1229,8 @@ onBeforeUnmount(() => {
   }
   .hf-swap-enter-active,
   .hf-swap-leave-active,
+  .hf-chip-swap-enter-active,
+  .hf-chip-swap-leave-active,
   .hf-toggle,
   .hf-step-btn {
     transition: none;

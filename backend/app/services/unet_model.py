@@ -88,3 +88,36 @@ class ResNet34UNet(nn.Module):
             "trainable_parameters": trainable,
             "frozen_parameters": frozen,
         }
+
+
+EXPECTED_RESNET34_UNET_PARAMS = 24_860_105
+
+
+def count_model_parameters(model: nn.Module) -> dict[str, int]:
+    total = sum(p.numel() for p in model.parameters())
+    trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    frozen = sum(p.numel() for p in model.parameters() if not p.requires_grad)
+    return {
+        "total_parameters": total,
+        "trainable_parameters": trainable,
+        "frozen_parameters": frozen,
+    }
+
+
+def build_segmentation_model(arch: str, *, pretrained: bool = False) -> nn.Module:
+    arch_norm = arch.strip().lower()
+    if arch_norm == "resnet34_unet":
+        return ResNet34UNet(in_channels=3, out_channels=1, pretrained=pretrained)
+    if arch_norm == "resnext50_unet":
+        import segmentation_models_pytorch as smp
+
+        return smp.Unet(
+            encoder_name="resnext50_32x4d",
+            encoder_weights="imagenet" if pretrained else None,
+            in_channels=3,
+            classes=1,
+        )
+    raise ValueError(
+        f"Arsitektur segmentasi tidak dikenal: '{arch}'. "
+        "Gunakan 'resnext50_unet' atau 'resnet34_unet'."
+    )

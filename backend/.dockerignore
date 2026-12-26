@@ -1,0 +1,10 @@
+__pycache__
+.pytest_cache
+*.pyc
+*.pyo
+*.db
+*.sqlite*
+.venv
+storage/uploads/*
+storage/masks/*
+storage/overlays/*

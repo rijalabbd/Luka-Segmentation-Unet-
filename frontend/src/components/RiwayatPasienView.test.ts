@@ -162,6 +162,8 @@ describe('RiwayatPasienView (H5)', () => {
 
     const { wrapper } = await mountH5('RM-0012')
 
+    expect(wrapper.find('.h5-bg-decor').exists()).toBe(false)
+
     expect(wrapper.text()).toContain('Luka mengecil 21% sejak kunjungan pertama')
     expect(wrapper.find('.verdict-block .badge.good').text()).toContain('Terlihat mengecil')
     expect(wrapper.find('.bars').exists()).toBe(true)

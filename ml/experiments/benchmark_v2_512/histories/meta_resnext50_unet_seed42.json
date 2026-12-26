@@ -1,0 +1,11 @@
+{
+  "arch": "resnext50_unet",
+  "seed": 42,
+  "batch_size": 8,
+  "img_size": 512,
+  "epochs_run": 29,
+  "best_epoch": 14,
+  "best_val_dice": 0.799136,
+  "train_sec": 333.8,
+  "params_m": 31.99
+}

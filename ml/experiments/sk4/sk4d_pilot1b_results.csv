@@ -1,0 +1,52 @@
+model,patient,pair,status_tren,jawaban_mentah,lolos_validator,alasan_tolak,kategori_gagal,latensi_ms,token_masuk,token_keluar,reasoning_tokens
+wz/deepseek-v4-flash,Patient_10,P10T_1->P10T_2,meningkat,"{""clinician_notes"": ""Evaluasi Longitudinal (T₁ → Tₜ): Area luka terukur membesar dari 12,40% menjadi 27,89% (ΔA: +15,49 poin persentase, PAC: -124,92%). Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis, dan memerlukan pemeriksaan langsung oleh tenaga medis."", ""patient_narrative"": ""Berdasarkan hasil pengukuran foto, area luka terdeteksi lebih besar dibandingkan pemeriksaan awal, dengan luas saat ini 27,89% dari area foto dan perubahan sekitar 124,92%. Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis; segera konsultasikan kondisi luka kepada perawat atau dokter.""}",True,,,2762.98,3993,172,
+wz/deepseek-v4-flash,Patient_10,P10T_1->P10T_5,menurun,"{""clinician_notes"": ""Evaluasi Longitudinal (T₁ → Tₜ): Area luka terukur menurun dari 12,40% menjadi 10,95% (ΔA: -1,45 poin persentase, PAC: +11,69%). Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis, dan memerlukan pemeriksaan langsung oleh tenaga medis."", ""patient_narrative"": ""Berdasarkan hasil pengukuran foto, ukuran area luka terdeteksi lebih kecil dibandingkan pemeriksaan awal, yaitu berkurang sekitar 11,69% dengan luas saat ini 10,95% dari area foto. Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis; tetap lakukan pemeriksaan dengan perawat atau dokter.""}",True,,,2620.50,3992,175,
+wz/deepseek-v4-flash,Patient_22,P22T_1->P22T_2,meningkat,"{""clinician_notes"": ""Evaluasi Longitudinal (T₁ → Tₜ): Area luka terukur membesar dari 1,59% menjadi 2,11% (ΔA: +0,52 poin persentase, PAC: -32,70%). Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis, dan memerlukan pemeriksaan langsung oleh tenaga medis."", ""patient_narrative"": ""Berdasarkan hasil pengukuran foto, area luka terdeteksi lebih besar dibandingkan pemeriksaan awal, yaitu bertambah sekitar 32,70% dengan luas saat ini 2,11% dari area foto. Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis; segera lakukan konsultasi dengan perawat atau dokter untuk pemeriksaan langsung.""}",True,,,2578.91,3993,178,
+wz/qwen3.8-flash,Patient_10,P10T_1->P10T_2,meningkat,"{
+  ""clinician_notes"": ""Evaluasi Longitudinal (T₁ → Tₜ): Area luka terukur membesar dari 12,40% menjadi 27,89% (ΔA: +15,49 poin persentase, PAC: -124,92%). Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis, dan memerlukan pemeriksaan langsung oleh tenaga medis."",
+  ""patient_narrative"": ""Berdasarkan hasil pengukuran foto, area luka terdeteksi lebih besar dibandingkan awal sekitar 124,92%, dengan luas saat ini 27,89% dari area foto. Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis; segera konsultasikan kondisi luka kepada perawat atau dokter.""
+}",True,,,6848.14,3837,168,
+wz/qwen3.8-flash,Patient_10,P10T_1->P10T_5,menurun,"{
+  ""clinician_notes"": ""Evaluasi Longitudinal (T₁ → Tₜ): Area luka terukur menurun dari 12,40% menjadi 10,95% (ΔA: -1,45 poin persentase, PAC: +11,69%). Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis, dan memerlukan pemeriksaan langsung oleh tenaga medis."",
+  ""patient_narrative"": ""Berdasarkan hasil pengukuran foto, ukuran area luka terdeteksi lebih kecil dibandingkan pemeriksaan awal, yaitu berkurang sekitar 11,69% dengan luas saat ini 10,95% dari area foto. Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis; tetap lakukan pemeriksaan dengan perawat atau dokter.""
+}",True,,,3608.10,3836,166,
+wz/qwen3.8-flash,Patient_22,P22T_1->P22T_2,meningkat,"{
+  ""clinician_notes"": ""Evaluasi Longitudinal (T₁ → Tₜ): Area luka terukur membesar dari 1,59% menjadi 2,11% (ΔA: +0,52 poin persentase, PAC: -32,70%). Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis, dan memerlukan pemeriksaan langsung oleh tenaga medis."",
+  ""patient_narrative"": ""Berdasarkan hasil pengukuran foto, area luka terdeteksi lebih besar dibandingkan awal sekitar 32,70%, dengan luas saat ini 2,11% dari area foto. Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis; segera konsultasikan kondisi luka kepada perawat atau dokter.""
+}",True,,,3263.27,3833,162,
+wz/gemma-4-26b,Patient_10,P10T_1->P10T_2,meningkat,"```json
+{
+  ""clinician_notes"": ""Evaluasi Longitudinal (T₁ → Tₜ): Area luka terukur membesar dari 12,40% menjadi 27,89% (ΔA: +15,49 poin persentase, PAC: -124,92%). Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis, dan memerlukan pemeriksaan langsung oleh tenaga medis."",
+  ""patient_narrative"": ""Berdasarkan hasil pengukuran foto, area luka terdeteksi bertambah luas sekitar 124,92% dibandingkan awal, dengan luas saat ini 27,89% dari area foto. Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis; segera konsultasikan kondisi luka kepada perawat atau dokter.""
+}
+```",False,Expecting value: line 1 column 1 (char 0),JSON rusak,3913.84,3888,173,
+wz/gemma-4-26b,Patient_10,P10T_1->P10T_5,menurun,"```json
+{
+  ""clinician_notes"": ""Evaluasi Longitudinal (T₁ → Tₜ): Area luka terukur menurun dari 12,40% menjadi 10,95% (ΔA: -1,45 poin persentase, PAC: +11,69%). Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis, dan memerlukan pemeriksaan langsung oleh tenaga medis."",
+  ""patient_narrative"": ""Berdasarkan hasil pengukuran foto, ukuran area luka terdeteksi mengecil dibandingkan pemeriksaan awal, yaitu berkurang sekitar 11,69% dengan luas saat ini 10,95% dari area foto. Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis; tetap lakukan pemeriksaan dengan perawat atau dokter.""
+}
+```",False,Expecting value: line 1 column 1 (char 0),JSON rusak,3754.38,3886,171,
+wz/gemma-4-26b,Patient_22,P22T_1->P22T_2,meningkat,"```json
+{
+  ""clinician_notes"": ""Evaluasi Longitudinal (T₁ → Tₜ): Area luka terukur membesar dari 1,59% menjadi 2,11% (ΔA: +0,52 poin persentase, PAC: -32,70%). Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis, dan memerlukan pemeriksaan langsung oleh tenaga medis."",
+  ""patient_narrative"": ""Berdasarkan hasil pengukuran foto, area luka terdeteksi bertambah luas sekitar 32,70%, dengan luas saat ini 2,11% dari area foto. Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis; segera hubungi perawat atau dokter untuk pemeriksaan lebih lanjut.""
+}
+```",False,Expecting value: line 1 column 1 (char 0),JSON rusak,3941.88,3884,165,
+wz/gemma-4-e2b,Patient_10,P10T_1->P10T_2,meningkat,"```json
+{
+  ""clinician_notes"": ""Evaluasi Longitudinal (T₁ → Tₜ): Area luka terukur membesar dari 12,40% menjadi 27,89% (ΔA: +15,49 poin persentase, PAC: -124,92%). Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis, dan memerlukan pemeriksaan langsung oleh tenaga medis."",
+  ""patient_narrative"": ""Berdasarkan hasil pengukuran foto, area luka terdeteksi lebih besar dibandingkan awal sekitar 124,92%, dengan luas saat ini 27,89% dari area foto. Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis; segera konsultasikan kondisi luka kepada perawat atau dokter.""
+}
+```",False,Expecting value: line 1 column 1 (char 0),JSON rusak,4159.15,3900,171,0
+wz/gemma-4-e2b,Patient_10,P10T_1->P10T_5,menurun,"```json
+{
+  ""clinician_notes"": ""Evaluasi Longitudinal (T₁ → Tₜ): Area luka terukur terdeteksi mengecil dari 12,40% menjadi 10,95% (ΔA: -1,45 poin persentase, PAC: +11,69%). Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis, dan memerlukan pemeriksaan langsung oleh tenaga medis."",
+  ""patient_narrative"": ""Berdasarkan hasil pengukuran foto, ukuran area luka terdeteksi lebih kecil dibandingkan awal, yaitu berkurang sekitar 11,69% dengan luas saat ini 10,95% dari area foto. Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis; tetap lakukan pemeriksaan dengan perawat atau dokter.""
+}
+```",False,Expecting value: line 1 column 1 (char 0),JSON rusak,2395.53,3898,174,0
+wz/gemma-4-e2b,Patient_22,P22T_1->P22T_2,meningkat,"```json
+{
+  ""clinician_notes"": ""Evaluasi Longitudinal (T₁ → Tₜ): Area luka terukur membesar dari 1,59% menjadi 2,11% (ΔA: +0,52 poin persentase, PAC: -32,70%). Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis, dan memerlukan pemeriksaan langsung oleh tenaga medis."",
+  ""patient_narrative"": ""Berdasarkan hasil pengukuran foto, area luka terdeteksi lebih besar dibandingkan awal sekitar 32,70%, dengan luas saat ini 2,11% dari area foto. Hasil ini merupakan estimasi visual sistem berdasarkan foto, bukan diagnosis medis; segera konsultasikan kondisi luka kepada perawat atau dokter.""
+}
+```",False,Expecting value: line 1 column 1 (char 0),JSON rusak,2563.84,3896,165,0

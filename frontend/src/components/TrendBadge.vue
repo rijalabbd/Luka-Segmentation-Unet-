@@ -16,7 +16,7 @@ defineProps<Props>()
       viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.8"
+      stroke-width="1.5"
       stroke-linecap="round"
       stroke-linejoin="round"
       aria-hidden="true"
@@ -28,7 +28,7 @@ defineProps<Props>()
       viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.8"
+      stroke-width="1.5"
       stroke-linecap="round"
       stroke-linejoin="round"
       aria-hidden="true"
@@ -40,7 +40,7 @@ defineProps<Props>()
       viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.8"
+      stroke-width="1.5"
       stroke-linecap="round"
       stroke-linejoin="round"
       aria-hidden="true"
@@ -52,7 +52,7 @@ defineProps<Props>()
       viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.8"
+      stroke-width="1.5"
       aria-hidden="true"
     >
       <circle cx="8" cy="8" r="3.5" />
@@ -85,20 +85,20 @@ defineProps<Props>()
   min-width: 0;
 }
 .badge.good {
-  background: var(--teal-soft);
-  color: var(--teal);
+  background: var(--green-soft, #edf5ef);
+  color: var(--green, #2b5e3f);
 }
 .badge.warn {
-  background: var(--amber-soft);
-  color: var(--amber);
+  background: var(--amber-soft, #fbf2e3);
+  color: var(--amber, #8a4a12);
 }
 .badge.neutral {
-  background: var(--band);
-  color: var(--navy);
+  background: var(--band, #f2ece2);
+  color: var(--text-2, #4e4942);
 }
 .badge.new {
-  background: var(--band);
-  color: var(--text-2);
+  background: var(--band, #f2ece2);
+  color: var(--text-muted, #6e685f);
 }
 @media (max-width: 760px) {
   .badge {

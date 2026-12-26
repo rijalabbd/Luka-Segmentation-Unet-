@@ -57,6 +57,7 @@ let dragStartShadowY = 0;
 
 const capturedFile = ref<File | null>(null);
 const capturedPreviewUrl = ref('');
+const isCapturingSnapshot = ref(false);
 
 const { opacity: shadowOpacity } = useGhostOpacity(CAMERA_OPACITY_STORAGE_KEY);
 
@@ -66,6 +67,7 @@ let previousHtmlOverflow = '';
 let previousBodyOverflow = '';
 let isScrollLocked = false;
 let isUnmounted = false;
+let cameraRequestSeq = 0;
 
 const hasRefImage = computed(() => Boolean(props.refImageUrl));
 const effectiveShadowOpacity = computed(() =>
@@ -238,6 +240,7 @@ async function requestStreamWithFallback(): Promise<MediaStream> {
 }
 
 async function startCamera() {
+  const reqSeq = ++cameraRequestSeq;
   stopStream();
   isPreparing.value = true;
   cameraError.value = '';
@@ -251,7 +254,7 @@ async function startCamera() {
 
   try {
     const stream = await requestStreamWithFallback();
-    if (isUnmounted) {
+    if (isUnmounted || reqSeq !== cameraRequestSeq) {
       stream.getTracks().forEach((track) => track.stop());
       return;
     }
@@ -270,6 +273,7 @@ async function startCamera() {
     }
     await detectMultipleCameras();
   } catch (err) {
+    if (isUnmounted || reqSeq !== cameraRequestSeq) return;
     cameraError.value = mapCameraError(err);
     isPreparing.value = false;
   }
@@ -315,13 +319,17 @@ async function handleToggleTorch() {
 
 function handleTakeSnapshot() {
   const video = videoRef.value;
-  if (!video || isPreparing.value || cameraError.value) return;
+  if (!video || isPreparing.value || cameraError.value || isCapturingSnapshot.value) return;
+  if (video.videoWidth <= 0 || video.videoHeight <= 0) {
+    captureError.value = 'Kamera belum siap. Tunggu sebentar lalu coba lagi.';
+    return;
+  }
   clearShadowPanelTimer();
   isShadowPanelOpen.value = false;
 
   captureError.value = '';
-  const width = video.videoWidth || 1280;
-  const height = video.videoHeight || 720;
+  const width = video.videoWidth;
+  const height = video.videoHeight;
   const stageRect = video.getBoundingClientRect();
   const { sx, sy, sw, sh } = computeCoverCropRect(
     width,
@@ -342,8 +350,10 @@ function handleTakeSnapshot() {
   // Gambar hanya area frame video yang tampil di layar (tanpa elemen bayangan)
   ctx.drawImage(video, sx, sy, sw, sh, 0, 0, sw, sh);
 
+  isCapturingSnapshot.value = true;
   canvas.toBlob(
     (blob) => {
+      isCapturingSnapshot.value = false;
       if (!blob) {
         captureError.value = 'Gagal mengambil foto. Coba lagi.';
         return;
@@ -362,6 +372,12 @@ function handleRetake() {
   revokeCapturedPreview();
   capturedFile.value = null;
   captureError.value = '';
+  const hasLiveTrack = Boolean(
+    activeStream?.getVideoTracks?.().some((t) => (t.readyState ?? 'live') === 'live'),
+  );
+  if (!activeStream || !hasLiveTrack) {
+    void startCamera();
+  }
 }
 
 function handleConfirmCapture() {
@@ -391,9 +407,17 @@ function handleFallback() {
   emit('fallback', reason);
 }
 
+function onWindowKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    handleCancel();
+  }
+}
+
 onMounted(() => {
   lockScroll();
   document.addEventListener('visibilitychange', handleVisibilityChange);
+  window.addEventListener('keydown', onWindowKeydown);
   void startCamera();
 });
 
@@ -401,6 +425,7 @@ onBeforeUnmount(() => {
   isUnmounted = true;
   clearShadowPanelTimer();
   document.removeEventListener('visibilitychange', handleVisibilityChange);
+  window.removeEventListener('keydown', onWindowKeydown);
   stopStream();
   revokeCapturedPreview();
   unlockScroll();
@@ -635,7 +660,7 @@ onBeforeUnmount(() => {
             type="button"
             class="cam-shutter"
             aria-label="Ambil foto"
-            :disabled="isPreparing"
+            :disabled="isPreparing || isCapturingSnapshot"
             @click="handleTakeSnapshot"
           ></button>
           <span v-else class="cam-spacer" aria-hidden="true"></span>

@@ -22,6 +22,7 @@ const emit = defineEmits<{
   updated: [visit: VisitRecord]
   conflict: [message: string]
   notify: [message: string]
+  dirtyChange: [dirty: boolean]
 }>()
 
 const imgWidthPx = computed(() =>
@@ -57,6 +58,17 @@ const isDirtySinceApplied = computed(() => {
   )
 })
 const isEffectivelyApplied = computed(() => isApplied.value && !isDirtySinceApplied.value)
+const hasUnsavedCalibration = computed(
+  () => (!isApplied.value && (p1.value !== null || p2.value !== null)) || isDirtySinceApplied.value,
+)
+
+watch(
+  hasUnsavedCalibration,
+  (dirty) => {
+    emit('dirtyChange', dirty)
+  },
+  { immediate: true },
+)
 
 function setZoomLevel(next: number) {
   touchPointers.clear()
@@ -99,6 +111,9 @@ const boxHeight = ref(0)
 let resizeObserver: ResizeObserver | null = null
 
 function syncFromVisit(v: VisitRecord) {
+  if (v.status === 'draft') {
+    isLocked409.value = false
+  }
   if (
     v.calib_x1 !== null &&
     v.calib_y1 !== null &&
@@ -473,6 +488,13 @@ function handleResetPoints() {
   attemptedSubmit.value = false
 }
 
+function restoreEmptyCoordOnBlur(e: Event, val: string | number) {
+  const input = e.target as HTMLInputElement
+  if (input.value.trim() === '') {
+    input.value = val === '' ? '' : String(val)
+  }
+}
+
 async function handleApplyCalibration() {
   if (isPanelDisabled.value || isSubmitting.value) return
   attemptedSubmit.value = true
@@ -589,12 +611,12 @@ async function handleDeleteCalibration() {
               <line
                 v-if="dispP1 && dispP2"
                 :x1="dispP1.x" :y1="dispP1.y" :x2="dispP2.x" :y2="dispP2.y"
-                stroke="#0F2942" stroke-width="2.5" stroke-dasharray="6 4"
+                stroke="#243B35" stroke-width="2.5" stroke-dasharray="6 4"
               />
               <g v-for="m in markerList" :key="m.num">
                 <circle
                   :cx="m.pt.x" :cy="m.pt.y" r="11"
-                  :fill="activePoint === m.num ? '#1F6368' : '#0F2942'"
+                  :fill="activePoint === m.num ? '#2E5E54' : '#243B35'"
                   stroke="#FFFFFF" stroke-width="2.5"
                 />
                 <text
@@ -758,6 +780,7 @@ async function handleDeleteCalibration() {
                 :id="f.id" type="number" step="any" :min="0" :max="f.max"
                 :value="f.val" :disabled="isPanelDisabled || isSubmitting" placeholder="0"
                 @input="updatePointCoord(f.which, f.axis, ($event.target as HTMLInputElement).value)"
+                @blur="restoreEmptyCoordOnBlur($event, f.val)"
               />
             </div>
           </div>

@@ -72,6 +72,9 @@ def test_c1_01_normalization_modes_produce_distinct_expected_tensors() -> None:
 
 def test_c1_02_invalid_model_settings_rejected_with_clear_message() -> None:
     """Konfigurasi model yang tidak valid ditolak dengan pesan jelas."""
+    with pytest.raises(ValidationError, match="MODEL_ARCH"):
+        Settings(model_arch="unknown_arch")
+
     with pytest.raises(ValidationError, match="MODEL_NORMALIZATION"):
         Settings(model_normalization="zscore_unknown")
 

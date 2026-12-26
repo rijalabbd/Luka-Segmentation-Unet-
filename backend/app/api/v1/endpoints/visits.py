@@ -1,12 +1,15 @@
 import asyncio
 from datetime import datetime, timezone
+import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, status
 from PIL import Image, ImageOps
 from sqlalchemy import func, select
 
+from app.core.config import settings
 from app.core.database import DBSession
+from app.core.rate_limit import check_rate_limit
 from app.models.patient import Patient
 from app.models.visit import Visit
 from app.schemas.visit import (
@@ -24,6 +27,7 @@ from app.services.pac import LongitudinalEvaluation, evaluate_visit_longitudinal
 from app.services.storage import delete_visit_files, resolve_storage_path
 
 router = APIRouter(prefix="/visits", tags=["visits"])
+logger = logging.getLogger(__name__)
 
 NarrativeDep = Annotated[NarrativeServiceFn, Depends(get_narrative_service)]
 
@@ -73,8 +77,8 @@ def _resolve_visit_image_dimensions(visit: Visit) -> tuple[int, int]:
                 with Image.open(abs_path) as img:
                     oriented = ImageOps.exif_transpose(img)
                     return int(oriented.width), int(oriented.height)
-        except Exception:
-            pass
+        except (OSError, ValueError, Image.DecompressionBombError) as exc:
+            logger.warning("Gagal membaca dimensi citra kunjungan #%s: %s", visit.id, exc)
     return 256, 256
 
 
@@ -120,47 +124,48 @@ async def put_visit_calibration(
     payload: CalibrationRequest,
     db: DBSession,
 ) -> VisitResponse:
-    visit = await _get_visit_or_404(db, visit_id, for_update=True)
-    if visit.status != "draft":
-        await db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Kunjungan yang sudah final tidak dapat dikalibrasi ulang.",
-        )
+    async with _get_visit_confirm_lock(visit_id):
+        visit = await _get_visit_or_404(db, visit_id, for_update=True)
+        if visit.status != "draft":
+            await db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Kunjungan yang sudah final tidak dapat dikalibrasi ulang.",
+            )
 
-    width_px, height_px = _resolve_visit_image_dimensions(visit)
-    try:
-        cal = compute_and_validate_calibration(
-            x1=payload.x1,
-            y1=payload.y1,
-            x2=payload.x2,
-            y2=payload.y2,
-            length_cm=payload.length_cm,
-            width_px=width_px,
-            height_px=height_px,
-            n_wound_px=visit.n_wound_px,
-        )
-    except CalibrationValidationError as exc:
-        await db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail=str(exc),
-        ) from exc
+        width_px, height_px = _resolve_visit_image_dimensions(visit)
+        try:
+            cal = compute_and_validate_calibration(
+                x1=payload.x1,
+                y1=payload.y1,
+                x2=payload.x2,
+                y2=payload.y2,
+                length_cm=payload.length_cm,
+                width_px=width_px,
+                height_px=height_px,
+                n_wound_px=visit.n_wound_px,
+            )
+        except CalibrationValidationError as exc:
+            await db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=str(exc),
+            ) from exc
 
-    visit.measure_mode = "calibrated"
-    visit.img_width_px = width_px
-    visit.img_height_px = height_px
-    visit.calib_x1 = payload.x1
-    visit.calib_y1 = payload.y1
-    visit.calib_x2 = payload.x2
-    visit.calib_y2 = payload.y2
-    visit.calib_length_cm = payload.length_cm
-    visit.scale_cm_per_px = cal.scale_cm_per_px
-    visit.area_cm2 = cal.area_cm2
+        visit.measure_mode = "calibrated"
+        visit.img_width_px = width_px
+        visit.img_height_px = height_px
+        visit.calib_x1 = payload.x1
+        visit.calib_y1 = payload.y1
+        visit.calib_x2 = payload.x2
+        visit.calib_y2 = payload.y2
+        visit.calib_length_cm = payload.length_cm
+        visit.scale_cm_per_px = cal.scale_cm_per_px
+        visit.area_cm2 = cal.area_cm2
 
-    await db.commit()
-    await db.refresh(visit)
-    return await _build_visit_response(db, visit)
+        await db.commit()
+        await db.refresh(visit)
+        return await _build_visit_response(db, visit)
 
 
 @router.delete("/{visit_id}/calibration", response_model=VisitResponse)
@@ -168,36 +173,39 @@ async def delete_visit_calibration(
     visit_id: int,
     db: DBSession,
 ) -> VisitResponse:
-    visit = await _get_visit_or_404(db, visit_id, for_update=True)
-    if visit.status != "draft":
-        await db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Kalibrasi pada kunjungan final tidak dapat dihapus.",
-        )
+    async with _get_visit_confirm_lock(visit_id):
+        visit = await _get_visit_or_404(db, visit_id, for_update=True)
+        if visit.status != "draft":
+            await db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Kalibrasi pada kunjungan final tidak dapat dihapus.",
+            )
 
-    visit.measure_mode = "relative"
-    visit.calib_x1 = None
-    visit.calib_y1 = None
-    visit.calib_x2 = None
-    visit.calib_y2 = None
-    visit.calib_length_cm = None
-    visit.scale_cm_per_px = None
-    visit.area_cm2 = None
+        visit.measure_mode = "relative"
+        visit.calib_x1 = None
+        visit.calib_y1 = None
+        visit.calib_x2 = None
+        visit.calib_y2 = None
+        visit.calib_length_cm = None
+        visit.scale_cm_per_px = None
+        visit.area_cm2 = None
 
-    await db.commit()
-    await db.refresh(visit)
-    return await _build_visit_response(db, visit)
+        await db.commit()
+        await db.refresh(visit)
+        return await _build_visit_response(db, visit)
 
 
 @router.post("/{visit_id}/confirm", response_model=VisitResponse)
 async def confirm_visit(
+    request: Request,
     visit_id: int,
     db: DBSession,
     narrative_service: NarrativeDep,
     payload: Annotated[ConfirmVisitRequest | None, Body()] = None,
     confirm_zero_area: Annotated[bool, Query()] = False,
 ) -> VisitResponse:
+    check_rate_limit(request, "confirm", settings.rate_limit_confirm_per_minute)
     confirmed_zero = bool(
         confirm_zero_area or (payload is not None and payload.confirm_zero_area)
     )
@@ -223,6 +231,9 @@ async def confirm_visit(
         )
         final_visits = list((await db.execute(stmt)).scalars().all())
         is_baseline = len(final_visits) == 0
+        tx1_baseline_id = final_visits[0].id if final_visits else None
+        tx1_measure_mode = visit.measure_mode
+        tx1_area_cm2 = visit.area_cm2
         eval_res: LongitudinalEvaluation | None = (
             evaluate_visit_longitudinal(final_visits[0], visit) if not is_baseline else None
         )
@@ -294,6 +305,51 @@ async def confirm_visit(
         next_index = len(final_visits_locked) + 1
         locked_is_zero = visit_locked.n_wound_px <= 0 or visit_locked.area_pct <= 0.0
 
+        if next_index > 1:
+            locked_baseline = final_visits_locked[0]
+            stale_eval = (
+                eval_res is None
+                or locked_baseline.id != tx1_baseline_id
+                or visit_locked.measure_mode != tx1_measure_mode
+                or visit_locked.area_cm2 != tx1_area_cm2
+            )
+            if stale_eval:
+                eval_res = evaluate_visit_longitudinal(locked_baseline, visit_locked)
+                # Pastikan Visit 2+ memperoleh narasi yang konsisten bila evaluasi berubah selama transaksi
+                await db.rollback()
+                if eval_res.pac_basis == "calibrated":
+                    clinician_notes, patient_narrative, narrative_source = await narrative_service(
+                        eval_res.a0,
+                        eval_res.at,
+                        eval_res.delta_area,
+                        eval_res.pac,
+                        eval_res.badge,
+                        eval_res.trend_status,
+                        unit="cm²",
+                    )
+                else:
+                    clinician_notes, patient_narrative, narrative_source = await narrative_service(
+                        eval_res.a0,
+                        eval_res.at,
+                        eval_res.delta_area,
+                        eval_res.pac,
+                        eval_res.badge,
+                        eval_res.trend_status,
+                    )
+                await db.execute(
+                    select(Patient).where(Patient.rm_code == patient_id).with_for_update()
+                )
+                visit_locked = await _get_visit_or_404(db, visit_id, for_update=True)
+                if visit_locked.status == "final":
+                    resp_retry = VisitResponse.model_validate(visit_locked)
+                    await db.rollback()
+                    return resp_retry
+                final_visits_locked = list((await db.execute(stmt)).scalars().all())
+                next_index = len(final_visits_locked) + 1
+                if next_index > 1:
+                    eval_res = evaluate_visit_longitudinal(final_visits_locked[0], visit_locked)
+                locked_is_zero = visit_locked.n_wound_px <= 0 or visit_locked.area_pct <= 0.0
+
         if locked_is_zero:
             if next_index == 1:
                 await db.rollback()
@@ -351,6 +407,10 @@ async def confirm_visit(
 @router.delete("/{visit_id}")
 async def delete_visit(visit_id: int, db: DBSession) -> dict[str, int | str]:
     visit = await _get_visit_or_404(db, visit_id)
+    await db.execute(
+        select(Patient).where(Patient.rm_code == visit.patient_id).with_for_update()
+    )
+    visit = await _get_visit_or_404(db, visit_id, for_update=True)
 
     if visit.status == "final":
         max_idx_stmt = select(func.max(Visit.visit_index)).where(

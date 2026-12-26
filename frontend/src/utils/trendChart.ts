@@ -17,6 +17,7 @@ export interface ChartPoint {
   x: number
   y: number
   pac: number
+  trendStatus: string | null
   measureMode: 'relative' | 'calibrated'
   areaText: string
   pacBasisLabel: string
@@ -105,11 +106,21 @@ function formatTickPercent(val: number): string {
   return `${val > 0 ? '+' : '−'}${Math.abs(val)}%`
 }
 
-function formatPlainChange(pac: number, visitNumber: number): string {
+export function formatPlainChange(
+  pac: number,
+  visitNumber: number,
+  trendStatus?: string | null,
+): string {
   if (visitNumber === 1) return 'Kunjungan pertama'
-  const pct = Math.round(Math.abs(pac))
-  if (pac > 0) return `Mengecil ${pct}%`
-  if (pac < 0) return `Membesar ${pct}%`
+  const normStatus = (trendStatus ?? '').toLowerCase()
+  const absPct = Math.round(Math.abs(pac))
+  const isStable = normStatus.includes('stabil') || (!normStatus && Math.abs(pac) <= 5)
+  if (isStable) {
+    if (absPct === 0) return 'Relatif sama (0%)'
+    return `Relatif sama (${pac > 0 ? '+' : '−'}${absPct}%)`
+  }
+  if (pac > 0) return `Mengecil ${absPct}%`
+  if (pac < 0) return `Membesar ${absPct}%`
   return 'Relatif sama (0%)'
 }
 
@@ -298,6 +309,7 @@ export function computeTrendChartModel(
       x: xs[idx] ?? xMin,
       y: toY(item.pac),
       pac: item.pac,
+      trendStatus: v.trend_status ?? null,
       measureMode: v.measure_mode,
       areaText,
       pacBasisLabel: seriesId === 'calibrated' ? 'Pengukuran dengan penggaris' : 'Persentase luas foto',
@@ -341,7 +353,7 @@ export function computeTrendChartModel(
   const summaryParts = series.flatMap((s) =>
     s.points.map(
       (p) =>
-        `Kunjungan ${p.visitNumber} (${formatDateID(p.visitDate)}): ${formatPlainChange(p.pac, p.visitNumber)}, luas ${p.areaText}`,
+        `Kunjungan ${p.visitNumber} (${formatDateID(p.visitDate)}): ${formatPlainChange(p.pac, p.visitNumber, p.trendStatus)}, luas ${p.areaText}`,
     ),
   )
 

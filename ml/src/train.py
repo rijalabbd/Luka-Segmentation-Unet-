@@ -250,7 +250,13 @@ def main() -> None:
     parser.add_argument(
         "--arch",
         required=True,
-        choices=["unet_scratch", "resnet34_random", "resnet34_pretrained"],
+        choices=[
+            "unet_scratch",
+            "resnet34_random",
+            "resnet34_pretrained",
+            "resnext50_random",
+            "resnext50_pretrained",
+        ],
     )
     parser.add_argument("--norm", required=True, choices=["zero_one", "imagenet"])
     parser.add_argument("--seed", type=int, default=42)

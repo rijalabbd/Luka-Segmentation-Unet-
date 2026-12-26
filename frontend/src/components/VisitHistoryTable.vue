@@ -276,20 +276,26 @@ function handleRowSpaceKey(e: KeyboardEvent, visitId: number) {
 
 <style scoped>
 .card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.8);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  border-radius: 22px;
+  box-shadow:
+    0 18px 42px -18px rgba(11, 46, 51, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  overflow: hidden;
 }
 .section {
   margin-top: 16px;
 }
 .sec-head {
-  padding: 16px 20px 0;
+  padding: 18px 22px 0;
 }
 .sec-head h2 {
   margin: 0;
   font-size: 16px;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--navy);
 }
 .empty-table {
@@ -418,10 +424,10 @@ function handleRowSpaceKey(e: KeyboardEvent, visitId: number) {
 
 .thumb-box {
   flex: none;
-  border-radius: 6px;
+  border-radius: 10px;
   overflow: hidden;
-  background: var(--band);
-  border: 1px solid var(--border);
+  background: rgba(226, 241, 238, 0.72);
+  border: 0;
   display: grid;
   place-items: center;
 }
@@ -474,11 +480,11 @@ table {
 }
 th {
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
   text-align: left;
   color: var(--text-2);
   padding: 10px 14px;
-  background: var(--bg);
+  background: rgba(230, 246, 242, 0.55);
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
@@ -488,6 +494,12 @@ td {
   vertical-align: middle;
   font-size: 14px;
   color: var(--text);
+}
+tbody tr {
+  transition: background-color 160ms;
+}
+tbody tr:hover td {
+  background: rgba(230, 246, 242, 0.36);
 }
 tr:last-child td {
   border-bottom: 0;
@@ -526,32 +538,34 @@ tr:last-child td {
   justify-content: center;
   min-height: 44px;
   min-width: 44px;
-  padding: 0 14px;
+  padding: 0 16px;
   font: inherit;
   font-size: 13px;
   font-weight: 600;
-  border-radius: 6px;
-  border: 1px solid transparent;
+  border-radius: 999px;
+  border: 0;
   cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
+  transition:
+    background-color 180ms,
+    color 180ms;
 }
 .btn-secondary {
-  background: var(--surface);
-  color: var(--navy);
-  border-color: var(--border-strong);
+  background: rgba(15, 118, 110, 0.1);
+  color: var(--teal);
 }
 .btn-secondary:hover {
-  border-color: var(--navy);
-  background: var(--bg);
+  background: var(--teal);
+  color: #ffffff;
 }
 .btn-danger-outline {
-  background: var(--surface);
+  background: rgba(220, 38, 38, 0.09);
   color: var(--error);
-  border-color: var(--error);
 }
 .btn-danger-outline:hover {
-  background: var(--error-soft);
+  background: var(--error);
+  color: #ffffff;
 }
 .tbl-foot {
   margin: 0;

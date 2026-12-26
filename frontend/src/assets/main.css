@@ -1,36 +1,42 @@
 :root {
-  /* Cohesive Clinical Palette (WCAG AA + 1.4.11 Non-Text Contrast Verified) */
-  --bg: #f8fafc;
-  --band: #f1f5f9;
+  /* Warm Linen & Sage Clinic Palette (WCAG AA + 1.4.11 Non-Text Contrast Verified) */
+  --bg: #faf7f2;
+  --band: #f2ece2;
   --surface: #ffffff;
+  --surface-warm: #fdfbf7;
 
-  --navy: #0f2942;
-  --navy-hover: #163a5f;
-  --teal: #1f6368;
-  --teal-soft: #e6f3f3;
+  --navy: #243b35;
+  --navy-hover: #1c2f2a;
+  --teal: #2e5e54;
+  --teal-hover: #244c44;
+  --teal-soft: #ebf2ee;
 
-  --green: #15803d;
-  --green-soft: #f0fdf4;
-  --green-border: #86efac;
+  --accent-warm: #c27d52;
+  --accent-warm-soft: #f7ece4;
+  --accent-warm-text: #9a552c;
 
-  --amber: #8a3f06;
-  --amber-soft: #fef3c7;
+  --green: #2b5e3f;
+  --green-soft: #edf5ef;
+  --green-border: #bdd6c4;
 
-  --error: #b91c1c;
-  --error-soft: #fef2f2;
-  --error-border: #fecaca;
+  --amber: #8a4a12;
+  --amber-soft: #fbf2e3;
+
+  --error: #9e2e2b;
+  --error-soft: #fbefed;
+  --error-border: #e5bcb9;
 
   /* Structural dividers vs interactive control boundaries (WCAG 1.4.11 >= 3.0:1) */
-  --border: #dce4ec;
-  --border-strong: #94a3b8;
-  --border-control: #64748b; /* 4.76:1 on #ffffff */
+  --border: #e5ddd0;
+  --border-strong: #cec3b2;
+  --border-control: #7a7165;
 
   /* Typography colors (WCAG AA >= 4.5:1) */
-  --text: #0f172a; /* 17.06:1 on #f8fafc */
-  --text-2: #334155; /* 10.36:1 on #ffffff */
-  --text-muted: #475569; /* 7.58:1 on #ffffff */
+  --text: #23211e;
+  --text-2: #4e4942;
+  --text-muted: #6e685f;
 
-  --focus: #0b5fff;
+  --focus: #2e5e54;
 
   /* Typography families & scale */
   /* Inter self-hosted via @fontsource-variable/inter (imported in main.ts) */

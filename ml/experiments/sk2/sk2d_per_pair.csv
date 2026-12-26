@@ -1,4 +1,4 @@
-patient_id,t1_id,t2_id,res_t1,res_t2,px_per_cm_t1,px_per_cm_t2,px_cm_ratio_raw,res_factor_geom,px_cm_ratio_adj_geom,res_factor_diag,px_cm_ratio_adj_diag,flagged_raw,flagged_adj,a0_gt_pct,at_gt_pct,a0_ai_pct,at_ai_pct,a0_gt_cm2,at_gt_cm2,a0_ai_cm2,at_ai_cm2,pac_rel_gt,pac_rel_ai,diff_pac_rel_pp,abs_diff_pac_rel_pp,trend_rel_gt,trend_rel_ai,match_rel_vs_gt_rel,pac_cm2_gt,pac_cm2_ai,diff_pac_cm2_pp,abs_diff_pac_cm2_pp,trend_cm2_gt,trend_cm2_ai,match_cm2_vs_gt_cm2,match_rel_ai_vs_gt_cm2
-Patient_15,P15T_1,P15T_2,640x853,480x640,47.7317,35.5509,0.7448,0.7501,0.9929,0.7502,0.9928,True,False,5.75103759765625,2.40478515625,9.30633544921875,3.7353515625,13.78,5.85,22.3,9.08,58.19,59.86,1.67,1.67,menurun,menurun,True,57.55,59.28,1.73,1.73,menurun,menurun,True,True
-Patient_17,P17T_1,P17T_2,640x808,640x853,38.0601,70.0096,1.8394,1.0275,1.7903,1.0346,1.778,True,True,5.0537109375,4.833984375,10.467529296875,6.3079833984375,18.04,5.38,37.37,7.03,4.35,39.74,35.39,35.39,stabil,menurun,False,70.18,81.19,11.01,11.01,menurun,menurun,True,True
-Patient_18,P18T_1,P18T_2,640x853,640x853,55.4549,57.8758,1.0437,1.0,1.0437,1.0,1.0437,False,False,15.25726318359375,5.8563232421875,11.83929443359375,7.00225830078125,27.08,9.54,21.02,11.41,61.62,40.86,-20.76,20.76,menurun,menurun,True,64.77,45.72,-19.05,19.05,menurun,menurun,True,True
+patient_id,pac_rel_gt,pac_rel_ai,dpac_rel_pp,badge_rel_gt,badge_rel_ai,match_rel,pac_cm2_gt,pac_cm2_ai,dpac_cm2_pp,badge_cm2_gt,badge_cm2_ai,match_cm2
+Patient_15,58.18,55.71,-2.47,menurun,menurun,True,57.55,55.06,-2.49,menurun,menurun,True
+Patient_17,4.35,4.73,0.38,stabil,stabil,True,70.18,70.29,0.11,menurun,menurun,True
+Patient_18,61.62,22.53,-39.09,menurun,menurun,True,64.77,28.87,-35.9,menurun,menurun,True

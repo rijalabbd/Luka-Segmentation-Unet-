@@ -11,6 +11,7 @@ from app.services.pac import CANVAS_TOTAL_PX
 
 DEFAULT_STUB_WOUND_PX = 3277  # 5.00% dari 65.536 piksel (contoh Bab 3.7)
 ALLOWED_STORAGE_SUBDIRS = ("uploads", "masks", "overlays")
+Image.MAX_IMAGE_PIXELS = settings.max_image_pixels
 
 
 def get_storage_root() -> Path:
@@ -40,6 +41,7 @@ def validate_and_orient_image_bytes(image_bytes: bytes) -> tuple[Image.Image, by
     if len(image_bytes) > settings.max_upload_size_bytes:
         raise ValueError("Ukuran berkas melebihi batas maksimal 10 MB.")
 
+    Image.MAX_IMAGE_PIXELS = settings.max_image_pixels
     try:
         with Image.open(io.BytesIO(image_bytes)) as raw_img:
             fmt = (raw_img.format or "").upper()
@@ -48,6 +50,8 @@ def validate_and_orient_image_bytes(image_bytes: bytes) -> tuple[Image.Image, by
             transposed = ImageOps.exif_transpose(raw_img)
             rgb_raw = transposed.convert("RGB")
             clean_rgb = Image.frombytes("RGB", rgb_raw.size, rgb_raw.tobytes())
+    except Image.DecompressionBombError as exc:
+        raise ValueError("Resolusi gambar terlalu besar (melebihi batas aman pemrosesan).") from exc
     except ValueError:
         raise
     except (UnidentifiedImageError, OSError, SyntaxError) as exc:
