@@ -1,0 +1,86 @@
+name: Deploy WoundAI to Azure VM
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - "docker-compose.yml"
+      - "ml/model.py"
+      - ".github/workflows/deploy-vm.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-vm
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Configure SSH key
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "$VM_HOST" >> ~/.ssh/known_hosts
+
+      - name: Pull and redeploy on Azure VM
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          ssh -i ~/.ssh/id_deploy -o BatchMode=yes "${VM_USER}@${VM_HOST}" bash -s -- "$EVENT_NAME" << 'EOF'
+          set -euo pipefail
+          EVENT_NAME="${1:-push}"
+          cd ~/woundai
+
+          OLD_SHA="$(git rev-parse HEAD)"
+          git fetch origin main
+          git reset --hard origin/main
+          chmod -R a+rX backend/app backend/alembic
+
+          CHANGED="$(git diff --name-only "$OLD_SHA" HEAD || true)"
+          echo "Changed files:"
+          echo "$CHANGED"
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || echo "$CHANGED" | grep -qE '^(backend/Dockerfile|backend/requirements|docker-compose\.yml)'; then
+            echo "Rebuilding backend..."
+            docker compose up -d --build backend
+          elif echo "$CHANGED" | grep -qE '^(backend/|ml/model\.py)'; then
+            echo "Restarting backend..."
+            docker compose restart backend
+          fi
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || echo "$CHANGED" | grep -qE '^(frontend/|docker-compose\.yml)'; then
+            echo "Rebuilding frontend..."
+            docker compose up -d --build frontend
+          fi
+
+          docker compose up -d
+
+          echo "Waiting for HTTPS health endpoint..."
+          for i in $(seq 1 30); do
+            if curl -fsS https://70-153-26-172.sslip.io/api/v1/health >/tmp/health.json 2>/dev/null; then
+              echo "Health OK (attempt $i):"
+              cat /tmp/health.json
+              echo ""
+              rm -f /tmp/health.json
+              docker compose ps
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Health check failed after 60s"
+          docker compose ps
+          exit 1
+          EOF
