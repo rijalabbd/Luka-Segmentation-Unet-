@@ -156,14 +156,10 @@ async function copyNarrative(text: string | null | undefined, successMsg: string
 
 <style scoped>
 .panel {
-  background: rgba(255, 255, 255, 0.8);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  backdrop-filter: blur(16px) saturate(1.4);
-  border: 1px solid rgba(255, 255, 255, 0.94);
+  background: #ffffff;
+  border: 1px solid var(--border);
   border-radius: 22px;
-  box-shadow:
-    0 18px 42px -18px rgba(11, 46, 51, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  box-shadow: 0 6px 18px -12px rgba(35, 33, 30, 0.1);
 }
 .tabs-card { margin-top: 20px; overflow: hidden; padding-top: 16px; }
 .tablist {

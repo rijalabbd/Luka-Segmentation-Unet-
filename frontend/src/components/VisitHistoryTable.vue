@@ -274,14 +274,10 @@ function handleRowSpaceKey(e: KeyboardEvent, visitId: number) {
 
 <style scoped>
 .card {
-  background: rgba(255, 255, 255, 0.8);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  backdrop-filter: blur(16px) saturate(1.4);
-  border: 1px solid rgba(255, 255, 255, 0.94);
+  background: #ffffff;
+  border: 1px solid var(--border);
   border-radius: 22px;
-  box-shadow:
-    0 18px 42px -18px rgba(11, 46, 51, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  box-shadow: 0 6px 18px -12px rgba(35, 33, 30, 0.1);
   overflow: hidden;
 }
 .section {
@@ -424,10 +420,11 @@ function handleRowSpaceKey(e: KeyboardEvent, visitId: number) {
   flex: none;
   border-radius: 10px;
   overflow: hidden;
-  background: rgba(226, 241, 238, 0.72);
-  border: 0;
-  display: grid;
-  place-items: center;
+  background: #f4efe7;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .thumb-box-mobile {
   width: 56px;
@@ -441,6 +438,8 @@ function handleRowSpaceKey(e: KeyboardEvent, visitId: number) {
   display: block;
   width: 100%;
   height: 100%;
+  max-width: 100%;
+  max-height: 100%;
   object-fit: cover;
 }
 .thumb-placeholder {
@@ -482,7 +481,7 @@ th {
   text-align: left;
   color: var(--text-2);
   padding: 10px 14px;
-  background: rgba(230, 246, 242, 0.55);
+  background: #f4efe7;
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
@@ -497,7 +496,7 @@ tbody tr {
   transition: background-color 160ms;
 }
 tbody tr:hover td {
-  background: rgba(230, 246, 242, 0.36);
+  background: rgba(235, 242, 238, 0.55);
 }
 tr:last-child td {
   border-bottom: 0;
@@ -550,7 +549,7 @@ tr:last-child td {
     color 180ms;
 }
 .btn-secondary {
-  background: rgba(15, 118, 110, 0.1);
+  background: #ebf2ee;
   color: var(--teal);
 }
 .btn-secondary:hover {

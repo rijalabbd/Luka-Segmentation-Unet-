@@ -172,7 +172,7 @@ const canRunDetection = computed(
 );
 
 const statusReasonText = computed(() => {
-  if (isSubmitting.value) return 'Sedang menganalisis. Jangan tutup halaman ini.';
+  if (isSubmitting.value) return 'Mendeteksi batas area luka (±3 detik). Jangan tutup halaman ini.';
   if (!selectedFile.value) return 'Unggah foto luka terlebih dahulu.';
   if (dateError.value) return dateError.value;
   if (!distanceConfirmed.value) return 'Centang konfirmasi di atas.';
@@ -646,7 +646,7 @@ onBeforeUnmount(() => {
                     @click="handleRunDetection"
                   >
                     <span v-if="isSubmitting" class="spinner" aria-hidden="true"></span>
-                    <span id="run-txt">{{ isSubmitting ? 'Menganalisis foto...' : 'Analisis Foto' }}</span>
+                    <span id="run-txt">{{ isSubmitting ? 'Mendeteksi luka...' : 'Analisis Foto' }}</span>
                   </button>
                 </div>
               </div>

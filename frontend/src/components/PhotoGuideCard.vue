@@ -55,14 +55,10 @@ defineProps<{
 <style scoped>
 .guide-card {
   margin-top: 20px;
-  background: rgba(255, 255, 255, 0.78);
-  -webkit-backdrop-filter: blur(14px) saturate(1.35);
-  backdrop-filter: blur(14px) saturate(1.35);
-  border: 1px solid rgba(255, 255, 255, 0.92);
+  background: #ffffff;
+  border: 1px solid var(--border);
   border-radius: 18px;
-  box-shadow:
-    0 12px 30px -16px rgba(11, 46, 51, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.94);
+  box-shadow: 0 6px 18px -12px rgba(35, 33, 30, 0.08);
   overflow: hidden;
 }
 .guide-summary {

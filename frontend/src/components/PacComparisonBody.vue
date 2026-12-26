@@ -136,12 +136,9 @@ const otherWarnings = computed(() =>
 <style scoped>
 .panel {
   background: #ffffff;
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  backdrop-filter: blur(16px) saturate(1.4);
   border: 1px solid var(--border);
   border-radius: 22px;
-  box-shadow:
-    0 6px 18px -12px rgba(35, 33, 30, 0.1);
+  box-shadow: 0 6px 18px -12px rgba(35, 33, 30, 0.1);
 }
 .metric {
   padding: 18px 20px;

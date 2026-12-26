@@ -97,6 +97,10 @@ watch(
             </span>
           </label>
         </div>
+        <p v-if="isConfirming" class="confirm-progress-note" role="status">
+          <span class="modal-spinner" aria-hidden="true"></span>
+          <span>Sedang menghitung perubahan luas dan menyusun ringkasan otomatis. Mohon tunggu sebentar...</span>
+        </p>
         <p v-if="saveError" id="saveErr" class="err" role="alert">{{ saveError }}</p>
         <div class="btns">
           <button class="btn btn-secondary" type="button" :disabled="isConfirming" @click="emit('close')">
@@ -110,7 +114,7 @@ watch(
             :disabled="isConfirming || (requireZeroAreaConfirm && !zeroAreaConfirmed)"
             @click="emit('confirmSave')"
           >
-            {{ isConfirming ? 'Menyimpan...' : 'Konfirmasi dan Simpan' }}
+            {{ isConfirming ? 'Menyimpan & menyusun narasi...' : 'Konfirmasi dan Simpan' }}
           </button>
         </div>
       </div>
@@ -176,6 +180,9 @@ watch(
 .zero-check input { width: 18px; height: 18px; margin-top: 2px; flex: none; accent-color: var(--teal); cursor: pointer; }
 .modal .btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap; }
 .err { margin-top: 10px; font-size: 14px; color: var(--error); font-weight: 500; }
+.confirm-progress-note { display: flex; align-items: center; gap: 10px; margin-top: 12px !important; padding: 10px 12px; border-radius: 12px; background: #ebf2ee; color: var(--teal) !important; font-size: 13px !important; font-weight: 500; line-height: 1.45 !important; }
+.modal-spinner { width: 14px; height: 14px; flex: none; border-radius: 50%; border: 2px solid rgba(46, 94, 84, 0.25); border-top-color: var(--teal); animation: modal-spin 0.75s linear infinite; }
+@keyframes modal-spin { to { transform: rotate(360deg); } }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 20px; font: inherit; font-size: 14px; font-weight: 600; border-radius: 999px; border: 1px solid transparent; cursor: pointer; transition: background-color 150ms, border-color 150ms, color 150ms, transform 100ms cubic-bezier(0.2, 0, 0, 1); }
 .btn:active:not(:disabled) { transform: scale(0.98); }
 .btn:disabled { background: #ebe4d8; color: #4e4942; border-color: #cec3b2; cursor: not-allowed; }

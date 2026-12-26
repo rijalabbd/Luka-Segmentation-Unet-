@@ -581,6 +581,10 @@
   cursor: pointer;
 }
 
+.qsearch-close-mobile {
+  display: none;
+}
+
 .qsearch-body {
   max-height: 340px;
   overflow-y: auto;
@@ -791,6 +795,14 @@
     font-size: 13.5px;
   }
 
+  .qsearch-close-desktop {
+    display: none;
+  }
+
+  .qsearch-close-mobile {
+    display: inline;
+  }
+
   .mobile-dock {
     position: fixed;
     left: 14px;
@@ -825,6 +837,10 @@
     font-weight: 600;
     text-decoration: none;
     cursor: pointer;
+  }
+
+  .mobile-dock-item svg {
+    flex: none;
   }
 
   .mobile-dock-item[aria-current='page'] {

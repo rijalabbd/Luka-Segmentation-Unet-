@@ -136,12 +136,10 @@ function warningsText(v: VisitRecord): string {
 
 <style scoped>
 .card {
-  background: rgba(255, 255, 255, 0.78);
-  -webkit-backdrop-filter: blur(14px) saturate(1.35);
-  backdrop-filter: blur(14px) saturate(1.35);
-  border: 1px solid rgba(255, 255, 255, 0.92);
+  background: #ffffff;
+  border: 1px solid var(--border);
   border-radius: 20px;
-  box-shadow: 0 14px 34px -18px rgba(11, 46, 51, 0.12);
+  box-shadow: 0 6px 18px -12px rgba(35, 33, 30, 0.1);
 }
 .details-card {
   margin-top: 16px;

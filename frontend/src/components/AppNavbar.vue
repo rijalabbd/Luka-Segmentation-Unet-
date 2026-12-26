@@ -379,21 +379,34 @@ onBeforeUnmount(() => {
   <!-- Mobile Thumb-Zone Bottom Dock -->
   <nav class="mobile-dock" aria-label="Navigasi cepat ponsel">
     <RouterLink class="mobile-dock-item" to="/" :aria-current="isBeranda ? 'page' : undefined">
-      Beranda
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 10.5 12 3l9 7.5" />
+        <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+      </svg>
+      <span>Beranda</span>
     </RouterLink>
     <RouterLink
       class="mobile-dock-item"
       to="/pemeriksaan"
       :aria-current="isExamSection ? 'page' : undefined"
     >
-      Pasien
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="9" cy="8" r="3.5" />
+        <path d="M3 20c0-3.2 2.7-5.5 6-5.5s6 2.3 6 5.5" />
+        <path d="M16.5 8.5a2.5 2.5 0 1 1 0 5M19 20c0-2.2-1.1-4-2.8-4.9" />
+      </svg>
+      <span>Pasien</span>
     </RouterLink>
     <RouterLink
       v-if="clinicalContext && routeName === 'riwayat-pasien'"
       class="mobile-dock-item is-accent"
       :to="{ name: 'unggah-foto', params: { patientId: clinicalContext.patientId } }"
     >
-      + Foto
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 8a2 2 0 0 1 2-2h2l1.4-2h5.2L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z" />
+        <circle cx="12" cy="13" r="3.5" />
+      </svg>
+      <span>+ Foto</span>
     </RouterLink>
     <button
       v-else
@@ -401,7 +414,11 @@ onBeforeUnmount(() => {
       class="mobile-dock-item is-accent"
       @click="openQuickSearch"
     >
-      Cari
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="m20 20-4.2-4.2" />
+      </svg>
+      <span>Cari</span>
     </button>
   </nav>
 
@@ -433,7 +450,10 @@ onBeforeUnmount(() => {
           aria-label="Cari pasien berdasarkan RM, nama, atau lokasi"
           @keydown="handleQuickInputKeydown"
         />
-        <button type="button" class="qsearch-close" @click="closeQuickSearch">Esc</button>
+        <button type="button" class="qsearch-close" aria-label="Tutup pencarian cepat" @click="closeQuickSearch">
+          <span class="qsearch-close-desktop">Esc</span>
+          <span class="qsearch-close-mobile">Tutup</span>
+        </button>
       </div>
 
       <div class="qsearch-body">
