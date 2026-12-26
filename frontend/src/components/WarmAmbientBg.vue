@@ -80,6 +80,7 @@ withDefaults(defineProps<Props>(), {
   overflow: hidden;
   pointer-events: none;
   z-index: 0;
+  contain: strict;
 }
 
 .warm-mist {
@@ -236,6 +237,13 @@ withDefaults(defineProps<Props>(), {
 }
 
 @media (max-width: 760px) {
+  .warm-mist,
+  .warm-contour-sway,
+  .warm-flow-dash {
+    animation: none;
+    will-change: auto;
+  }
+
   .warm-mist-sand {
     width: 320px;
     height: 320px;

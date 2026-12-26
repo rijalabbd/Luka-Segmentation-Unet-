@@ -99,8 +99,11 @@ function updateSlider() {
 }
 
 function handleScroll() {
-  if (typeof window === 'undefined') return
-  isScrolled.value = window.scrollY > 24
+  if (typeof window === 'undefined' || !isBeranda.value) return
+  const next = window.scrollY > 24
+  if (isScrolled.value !== next) {
+    isScrolled.value = next
+  }
 }
 
 function handleDocClick(e: MouseEvent) {

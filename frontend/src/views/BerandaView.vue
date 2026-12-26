@@ -42,7 +42,9 @@ onMounted(() => {
   if (
     typeof window === 'undefined' ||
     (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent)) ||
-    prefersReducedMotion()
+    prefersReducedMotion() ||
+    (typeof window.matchMedia === 'function' &&
+      window.matchMedia('(max-width: 767px), (pointer: coarse)').matches)
   ) {
     return
   }
@@ -1728,6 +1730,29 @@ h1 {
 }
 
 @media (max-width: 760px) {
+  .hero-orb-shape-mint,
+  .hero-orb-shape-lime,
+  .hero-capsule,
+  .hero-plus-svg,
+  .hero-orbit-svg,
+  .orbit-inner-ring,
+  .orbit-trace-ring,
+  .h1-gel-core,
+  .h1-gel-caustic,
+  .h1-gel-sat,
+  .h1-back-prism,
+  .h1-sub-lens,
+  .h1-capsule-ribs,
+  .h1-reticle-ring,
+  .hero-track-pulse,
+  .hero-track-node {
+    animation: none;
+  }
+  .section,
+  .closing-band {
+    content-visibility: auto;
+    contain-intrinsic-size: 1px 420px;
+  }
   .wrap {
     padding: 0 16px;
   }

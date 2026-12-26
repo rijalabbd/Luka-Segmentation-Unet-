@@ -416,6 +416,7 @@ watch(() => route.params.visitId, () => loadPageData())
                       v-if="baselinePhotoDisplayUrl"
                       id="imgBaseline"
                       :src="baselinePhotoDisplayUrl"
+                      decoding="async"
                       :alt="
                         showMaskOverlay
                           ? 'Foto luka pada pemeriksaan pertama sebagai pembanding awal'
@@ -434,6 +435,7 @@ watch(() => route.params.visitId, () => loadPageData())
                         id="imgSegmentation"
                         :key="segmentationDisplayUrl"
                         :src="segmentationDisplayUrl"
+                        decoding="async"
                         :alt="
                           showMaskOverlay
                             ? 'Foto luka pemeriksaan sekarang dengan garis hijau batas luka'
@@ -454,6 +456,7 @@ watch(() => route.params.visitId, () => loadPageData())
                       v-if="originalImageUrl"
                       id="imgOriginal"
                       :src="originalImageUrl"
+                      decoding="async"
                       alt="Foto asli luka pada pemeriksaan pertama"
                     />
                     <span v-else class="m-sub">Foto asli tidak tersedia</span>
@@ -468,6 +471,7 @@ watch(() => route.params.visitId, () => loadPageData())
                         id="imgSegmentation"
                         :key="segmentationDisplayUrl"
                         :src="segmentationDisplayUrl"
+                        decoding="async"
                         :alt="
                           showMaskOverlay
                             ? 'Foto luka dengan garis hijau batas luka'

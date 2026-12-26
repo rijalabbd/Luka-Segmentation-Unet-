@@ -1189,11 +1189,19 @@ onBeforeUnmount(() => {
     padding-left: 0;
     border-top: 1px solid var(--border);
   }
+  .hf-card {
+    background: #ffffff;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
   .hf-dock {
     margin: 10px 0 0;
     max-width: none;
     border-radius: 16px;
     padding: 6px;
+    background: #fdfbf7;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
   .hf-step-btn {
     border-radius: 12px;

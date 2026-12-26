@@ -124,8 +124,6 @@
 
 .h3-page .error-banner {
   background: #fbefed;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
   border: 1px solid #e5bcb9;
   border-radius: 16px;
   padding: 16px 20px;
@@ -152,8 +150,6 @@
 
 .h3-page .draft-banner {
   background: #fbf2e3;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
   border: 1px solid #dfc092;
   border-radius: 16px;
   padding: 16px 20px;
@@ -1029,9 +1025,7 @@
   gap: 6px;
   padding: 8px 10px;
   border-radius: 12px;
-  background: rgba(35, 33, 30, 0.84);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background: rgba(35, 33, 30, 0.9);
   border: 1px solid rgba(255, 255, 255, 0.22);
 }
 

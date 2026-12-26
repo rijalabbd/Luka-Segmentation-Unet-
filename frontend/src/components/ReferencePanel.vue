@@ -110,6 +110,7 @@ onBeforeUnmount(() => {
               class="ref-thumb-sm"
               :src="displayedImageUrl || activeImageUrl"
               :alt="refTitle"
+              decoding="async"
             />
           </Transition>
         </div>
@@ -164,7 +165,7 @@ onBeforeUnmount(() => {
               <h2>{{ refTitle }}</h2>
               <button id="z-close" ref="closeBtnRef" type="button" class="btn" @click="isZoomOpen = false">Tutup</button>
             </div>
-            <img :src="displayedImageUrl" :alt="refTitle" />
+            <img :src="displayedImageUrl" :alt="refTitle" decoding="async" />
             <label v-if="activeOverlayUrl" class="contour-toggle">
               <input
                 id="toggle-ref-contour"
