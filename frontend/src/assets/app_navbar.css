@@ -588,6 +588,7 @@
 .qsearch-body {
   max-height: 340px;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   padding: 8px;
   background: #fdfbf7;
 }
@@ -837,6 +838,11 @@
     font-weight: 600;
     text-decoration: none;
     cursor: pointer;
+    transition: transform 100ms ease, background-color 140ms ease;
+  }
+
+  .mobile-dock-item:active {
+    transform: scale(0.97);
   }
 
   .mobile-dock-item svg {
@@ -854,10 +860,20 @@
   }
 }
 
+.nav-search-btn:active,
+.server-pill:active,
+.qsearch-action-btn:active {
+  transform: scale(0.97);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .nav-shell,
   .nav-shell.is-floating .nav-bar,
-  .nav-slider {
+  .nav-slider,
+  .mobile-dock-item,
+  .nav-search-btn,
+  .server-pill,
+  .qsearch-action-btn {
     transition: none;
   }
 }

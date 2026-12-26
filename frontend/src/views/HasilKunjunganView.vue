@@ -144,6 +144,24 @@ const woundPixelsText = computed(() => {
 
 const toastMessage = ref('')
 let toastTimer: ReturnType<typeof setTimeout> | undefined
+const baselineGuideCopied = ref(false)
+let baselineGuideTimer: ReturnType<typeof setTimeout> | undefined
+const zoomedPhoto = ref<{ src: string; title: string } | null>(null)
+
+function openZoom(src: string | null | undefined, title: string) {
+  if (!src) return
+  zoomedPhoto.value = { src, title }
+}
+
+function closeZoom() {
+  zoomedPhoto.value = null
+}
+
+function handleZoomKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && zoomedPhoto.value) {
+    closeZoom()
+  }
+}
 
 const showSaveModal = ref(false)
 const showDiscardModal = ref(false)
@@ -175,6 +193,13 @@ function showToast(msg: string) {
 
 async function handleCopyBaselineGuide() {
   const copied = await copyTextToClipboard(BASELINE_WOUND_CARE_TEXT)
+  if (copied) {
+    baselineGuideCopied.value = true
+    if (baselineGuideTimer) clearTimeout(baselineGuideTimer)
+    baselineGuideTimer = setTimeout(() => {
+      baselineGuideCopied.value = false
+    }, 2000)
+  }
   showToast(
     copied
       ? 'Panduan perawatan luka disalin ke papan klip.'
@@ -295,9 +320,18 @@ async function loadPageData() {
   }
 }
 
-onMounted(() => loadPageData())
+onMounted(() => {
+  loadPageData()
+  if (typeof window !== 'undefined') {
+    window.addEventListener('keydown', handleZoomKeydown)
+  }
+})
 onBeforeUnmount(() => {
   if (toastTimer) clearTimeout(toastTimer)
+  if (baselineGuideTimer) clearTimeout(baselineGuideTimer)
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('keydown', handleZoomKeydown)
+  }
 })
 watch(() => route.params.visitId, () => loadPageData())
 </script>
@@ -411,24 +445,30 @@ watch(() => route.params.visitId, () => loadPageData())
               <div v-if="!isBaselineVisit" class="pair">
                 <figure id="figAwal" class="fig">
                   <div class="fig-label">Pemeriksaan pertama (Awal)</div>
-                  <div class="fig-frame">
+                  <div class="fig-frame" :class="{ 'is-zoomable': Boolean(baselinePhotoDisplayUrl) }">
                     <img
                       v-if="baselinePhotoDisplayUrl"
                       id="imgBaseline"
                       :src="baselinePhotoDisplayUrl"
                       decoding="async"
+                      role="button"
+                      tabindex="0"
+                      title="Ketuk untuk memperbesar"
                       :alt="
                         showMaskOverlay
                           ? 'Foto luka pada pemeriksaan pertama sebagai pembanding awal'
                           : 'Foto asli luka pada pemeriksaan pertama sebagai pembanding awal'
                       "
+                      @click="openZoom(baselinePhotoDisplayUrl, 'Pemeriksaan pertama (Awal)')"
+                      @keydown.enter.prevent="openZoom(baselinePhotoDisplayUrl, 'Pemeriksaan pertama (Awal)')"
+                      @keydown.space.prevent="openZoom(baselinePhotoDisplayUrl, 'Pemeriksaan pertama (Awal)')"
                     />
                     <span v-else class="m-sub">Foto awal tidak tersedia</span>
                   </div>
                 </figure>
                 <figure id="figSekarang" class="fig">
                   <div class="fig-label">Pemeriksaan sekarang</div>
-                  <div class="fig-frame">
+                  <div class="fig-frame" :class="{ 'is-zoomable': Boolean(segmentationDisplayUrl) }">
                     <Transition name="h4-img-fade" mode="out-in">
                       <img
                         v-if="segmentationDisplayUrl"
@@ -436,11 +476,17 @@ watch(() => route.params.visitId, () => loadPageData())
                         :key="segmentationDisplayUrl"
                         :src="segmentationDisplayUrl"
                         decoding="async"
+                        role="button"
+                        tabindex="0"
+                        title="Ketuk untuk memperbesar"
                         :alt="
                           showMaskOverlay
                             ? 'Foto luka pemeriksaan sekarang dengan garis hijau batas luka'
                             : 'Foto asli luka pemeriksaan sekarang'
                         "
+                        @click="openZoom(segmentationDisplayUrl, 'Pemeriksaan sekarang')"
+                        @keydown.enter.prevent="openZoom(segmentationDisplayUrl, 'Pemeriksaan sekarang')"
+                        @keydown.space.prevent="openZoom(segmentationDisplayUrl, 'Pemeriksaan sekarang')"
                       />
                       <span v-else key="no-seg-follow" class="m-sub">Foto pemeriksaan tidak tersedia</span>
                     </Transition>
@@ -451,20 +497,26 @@ watch(() => route.params.visitId, () => loadPageData())
               <div v-else class="pair">
                 <figure class="fig">
                   <div class="fig-label">Foto Asli</div>
-                  <div class="fig-frame">
+                  <div class="fig-frame" :class="{ 'is-zoomable': Boolean(originalImageUrl) }">
                     <img
                       v-if="originalImageUrl"
                       id="imgOriginal"
                       :src="originalImageUrl"
                       decoding="async"
+                      role="button"
+                      tabindex="0"
+                      title="Ketuk untuk memperbesar"
                       alt="Foto asli luka pada pemeriksaan pertama"
+                      @click="openZoom(originalImageUrl, 'Foto Asli')"
+                      @keydown.enter.prevent="openZoom(originalImageUrl, 'Foto Asli')"
+                      @keydown.space.prevent="openZoom(originalImageUrl, 'Foto Asli')"
                     />
                     <span v-else class="m-sub">Foto asli tidak tersedia</span>
                   </div>
                 </figure>
                 <figure class="fig">
                   <div class="fig-label">Batas Luka</div>
-                  <div class="fig-frame">
+                  <div class="fig-frame" :class="{ 'is-zoomable': Boolean(segmentationDisplayUrl) }">
                     <Transition name="h4-img-fade" mode="out-in">
                       <img
                         v-if="segmentationDisplayUrl"
@@ -472,11 +524,17 @@ watch(() => route.params.visitId, () => loadPageData())
                         :key="segmentationDisplayUrl"
                         :src="segmentationDisplayUrl"
                         decoding="async"
+                        role="button"
+                        tabindex="0"
+                        title="Ketuk untuk memperbesar"
                         :alt="
                           showMaskOverlay
                             ? 'Foto luka dengan garis hijau batas luka'
                             : 'Foto asli luka pada pemeriksaan pertama'
                         "
+                        @click="openZoom(segmentationDisplayUrl, 'Batas Luka')"
+                        @keydown.enter.prevent="openZoom(segmentationDisplayUrl, 'Batas Luka')"
+                        @keydown.space.prevent="openZoom(segmentationDisplayUrl, 'Batas Luka')"
                       />
                       <span v-else key="no-seg-base" class="m-sub">Foto batas luka tidak tersedia</span>
                     </Transition>
@@ -565,10 +623,11 @@ watch(() => route.params.visitId, () => loadPageData())
             <button
               id="btnCopyBaselineGuide"
               class="btn-guide-copy"
+              :class="{ 'is-copied': baselineGuideCopied }"
               type="button"
               @click="handleCopyBaselineGuide"
             >
-              Salin panduan
+              {{ baselineGuideCopied ? '✓ Tersalin' : 'Salin panduan' }}
             </button>
           </div>
           <p class="baseline-care-body">{{ BASELINE_WOUND_CARE_TEXT }}</p>
@@ -634,6 +693,30 @@ watch(() => route.params.visitId, () => loadPageData())
       @confirm-save="handleConfirmAndSave"
       @confirm-discard="handleDiscardAndRetake"
     />
+
+    <Teleport to="body">
+      <Transition name="h4-toast">
+        <div
+          v-if="zoomedPhoto"
+          id="h4PhotoZoomModal"
+          class="h4-zoom-backdrop"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="zoomedPhoto.title"
+          @click.self="closeZoom"
+        >
+          <div class="h4-zoom-card">
+            <div class="h4-zoom-head">
+              <h2>{{ zoomedPhoto.title }}</h2>
+              <button id="h4ZoomCloseBtn" class="h4-zoom-close" type="button" @click="closeZoom">
+                Tutup
+              </button>
+            </div>
+            <img :src="zoomedPhoto.src" :alt="zoomedPhoto.title" class="h4-zoom-img" />
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
 
     <div aria-live="polite">
       <Transition name="h4-toast">

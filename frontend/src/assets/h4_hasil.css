@@ -848,3 +848,92 @@ h1 {
     transition: none;
   }
 }
+
+.fig-frame.is-zoomable {
+  cursor: zoom-in;
+}
+
+.fig-frame.is-zoomable img:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: -2px;
+  border-radius: 10px;
+}
+
+.btn-guide-copy.is-copied {
+  background: var(--teal);
+  color: #ffffff;
+}
+
+.h4-zoom-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(35, 33, 30, 0.72);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overscroll-behavior: contain;
+}
+
+.h4-zoom-card {
+  width: 100%;
+  max-width: 780px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 24px 56px -14px rgba(35, 33, 30, 0.3);
+  font-family: var(--sans, 'Poppins', system-ui, sans-serif);
+}
+
+.h4-zoom-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.h4-zoom-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.h4-zoom-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 0;
+  background: #ebf2ee;
+  color: var(--teal);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, transform 100ms ease;
+}
+
+.h4-zoom-close:hover {
+  background: var(--teal);
+  color: #ffffff;
+}
+
+.h4-zoom-close:active {
+  transform: scale(0.97);
+}
+
+.h4-zoom-img {
+  display: block;
+  width: 100%;
+  max-height: 78dvh;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #faf7f2;
+  border: 1px solid var(--border);
+}

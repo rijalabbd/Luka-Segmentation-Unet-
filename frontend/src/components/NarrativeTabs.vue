@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import type { VisitRecord } from '@/types/patient'
 import { copyTextToClipboard } from '@/utils/clipboard'
 
@@ -17,6 +17,12 @@ const emit = defineEmits<{
 const activeTab = ref<'clinician' | 'patient'>('clinician')
 const tabClinRef = ref<HTMLButtonElement | null>(null)
 const tabPatRef = ref<HTMLButtonElement | null>(null)
+const copiedKind = ref<'clinician' | 'patient' | null>(null)
+let copiedTimer: ReturnType<typeof setTimeout> | undefined
+
+onBeforeUnmount(() => {
+  if (copiedTimer) clearTimeout(copiedTimer)
+})
 
 const sourceLineText = computed(() => {
   if (props.visit.narrative_source === 'llm') {
@@ -50,9 +56,20 @@ function onTabKeydown(e: KeyboardEvent, current: 'clinician' | 'patient') {
   }
 }
 
-async function copyNarrative(text: string | null | undefined, successMsg: string) {
+async function copyNarrative(
+  kind: 'clinician' | 'patient',
+  text: string | null | undefined,
+  successMsg: string,
+) {
   if (!text) return
   const copied = await copyTextToClipboard(text)
+  if (copied) {
+    copiedKind.value = kind
+    if (copiedTimer) clearTimeout(copiedTimer)
+    copiedTimer = setTimeout(() => {
+      copiedKind.value = null
+    }, 2000)
+  }
   emit('notify', copied ? successMsg : 'Gagal menyalin otomatis. Silakan sorot teks lalu salin manual.')
 }
 </script>
@@ -108,10 +125,11 @@ async function copyNarrative(text: string | null | undefined, successMsg: string
         <button
           id="btnCopyClinician"
           class="btn btn-secondary btn-sm"
+          :class="{ 'is-copied': copiedKind === 'clinician' }"
           type="button"
-          @click="copyNarrative(visit.clinician_notes, 'Catatan klinis disalin ke papan klip.')"
+          @click="copyNarrative('clinician', visit.clinician_notes, 'Catatan klinis disalin ke papan klip.')"
         >
-          Salin Catatan Klinis
+          {{ copiedKind === 'clinician' ? '✓ Tersalin' : 'Salin Catatan Klinis' }}
         </button>
       </div>
     </div>
@@ -142,10 +160,11 @@ async function copyNarrative(text: string | null | undefined, successMsg: string
         <button
           id="btnCopyPatient"
           class="btn btn-secondary btn-sm"
+          :class="{ 'is-copied': copiedKind === 'patient' }"
           type="button"
-          @click="copyNarrative(visit.patient_narrative, 'Penjelasan untuk pasien disalin ke papan klip.')"
+          @click="copyNarrative('patient', visit.patient_narrative, 'Penjelasan untuk pasien disalin ke papan klip.')"
         >
-          Salin Penjelasan Pasien
+          {{ copiedKind === 'patient' ? '✓ Tersalin' : 'Salin Penjelasan Pasien' }}
         </button>
       </div>
     </div>
@@ -214,11 +233,13 @@ async function copyNarrative(text: string | null | undefined, successMsg: string
 .btn {
   display: inline-flex; align-items: center; justify-content: center;
   min-height: 44px; min-width: 44px; padding: 0 16px; font: inherit; font-size: 13.5px; font-weight: 600;
-  border-radius: 999px; border: 0; background: rgba(15, 118, 110, 0.1);
+  border-radius: 999px; border: 0; background: #ebf2ee;
   color: var(--teal); cursor: pointer;
-  transition: background-color 180ms, color 180ms;
+  transition: background-color 160ms, color 160ms, transform 100ms ease;
 }
 .btn:hover { background: var(--teal); color: #ffffff; }
+.btn:active { transform: scale(0.97); }
+.btn.is-copied { background: var(--teal); color: #ffffff; }
 .source-muted {
   margin: 0 22px 18px;
   padding-top: 12px;
